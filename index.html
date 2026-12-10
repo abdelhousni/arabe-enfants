@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mes mots en arabe – Quiz et dictée</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn" id="btn-home" title="Accueil" aria-label="Accueil">🏠</button>
+    <h1>Mes mots en arabe</h1>
+    <div class="score-pill" id="score-pill" hidden>⭐ <span id="score">0</span></div>
+  </header>
+
+  <main>
+    <!-- Accueil -->
+    <section id="screen-home" class="screen active">
+      <p class="hello">Salut ! 👋 Qu'est-ce qu'on fait aujourd'hui ?</p>
+      <div class="menu">
+        <button class="card-btn c0" data-mode="recopie">
+          <span class="big">🎧✍️✍️✍️</span>
+          <span class="t">J'écris 3 fois</span>
+          <span class="s">J'écoute le mot et je l'écris 3 fois</span>
+        </button>
+        <button class="card-btn c1" data-mode="dictee">
+          <span class="big">🎧✍️</span>
+          <span class="t">Dictée</span>
+          <span class="s">J'écoute et j'écris le mot</span>
+        </button>
+        <button class="card-btn c2" data-mode="ecoute">
+          <span class="big">🎧👆</span>
+          <span class="t">Écoute et choisis</span>
+          <span class="s">Je trouve le mot que j'entends</span>
+        </button>
+        <button class="card-btn c3" data-mode="image">
+          <span class="big">🖼️👆</span>
+          <span class="t">Quel est le mot ?</span>
+          <span class="s">Je trouve le mot arabe de l'image</span>
+        </button>
+        <button class="card-btn c4" data-mode="sens">
+          <span class="big">📖👆</span>
+          <span class="t">Que veut dire… ?</span>
+          <span class="s">Je lis le mot et je trouve son sens</span>
+        </button>
+      </div>
+      <div class="home-footer">
+        <span id="word-count"></span>
+        <button class="link-btn" id="btn-edit">✏️ Mes mots (parents)</button>
+      </div>
+      <p class="warn" id="tts-warn" hidden>
+        🔇 Aucune voix arabe n'a été trouvée sur cet appareil. La dictée a besoin d'une voix arabe :
+        installez-la dans les réglages de synthèse vocale de l'appareil, ou utilisez Chrome / Edge.
+      </p>
+    </section>
+
+    <!-- Jeu -->
+    <section id="screen-game" class="screen">
+      <div class="progress"><div class="bar" id="progress-bar"></div></div>
+      <p class="q-count" id="q-count"></p>
+
+      <div class="prompt" id="prompt"></div>
+
+      <!-- Dictée -->
+      <div id="dictee-zone" hidden>
+        <div class="input-toggle" role="group" aria-label="Façon d'écrire">
+          <button type="button" class="tog" id="tog-main">✍️ À la main</button>
+          <button type="button" class="tog" id="tog-clavier">⌨️ Clavier</button>
+        </div>
+
+        <!-- Écriture manuscrite -->
+        <div id="hand-zone">
+          <div class="slate-wrap">
+            <canvas id="slate" class="slate" aria-label="Ardoise : écris le mot ici"></canvas>
+          </div>
+          <div class="hand-tools" id="hand-tools">
+            <button type="button" class="btn ghost small" id="btn-undo">↩️ Annuler</button>
+            <button type="button" class="btn ghost small" id="btn-clear">🗑️ Effacer</button>
+            <button type="button" class="btn ghost small" id="btn-ghost">👻 Pointillés</button>
+            <button type="button" class="btn ghost small" id="btn-hint2">💡 Indice</button>
+            <button type="button" class="btn ghost small" id="btn-listen2">🔊 Réécouter</button>
+            <button type="button" class="btn primary" id="btn-done">✅ J'ai fini</button>
+          </div>
+          <div class="compare" id="compare" hidden>
+            <p class="compare-title">Compare avec le modèle :</p>
+            <div class="compare-model" id="compare-model"></div>
+            <p class="compare-q">C'est pareil ? (lettres et voyelles)</p>
+            <div class="actions">
+              <button type="button" class="btn ko-btn" id="btn-self-ko">❌ Pas pareil</button>
+              <button type="button" class="btn ok-btn" id="btn-self-ok">✅ C'est pareil</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clavier -->
+        <div id="kb-zone">
+          <div class="answer-wrap">
+            <input id="answer" class="answer" dir="rtl" lang="ar" inputmode="none" autocomplete="off"
+                   autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Ta réponse">
+          </div>
+          <div class="keyboard" id="keyboard" dir="rtl"></div>
+          <div class="actions">
+            <button class="btn ghost" id="btn-hint">💡 Indice</button>
+            <button class="btn primary" id="btn-check">✅ Vérifier</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- QCM -->
+      <div id="choices" class="choices" hidden></div>
+
+      <div class="feedback" id="feedback" hidden></div>
+      <div class="actions" id="next-zone" hidden>
+        <button class="btn primary" id="btn-next">Suivant ➡️</button>
+      </div>
+    </section>
+
+    <!-- Résultats -->
+    <section id="screen-results" class="screen">
+      <div class="result-box">
+        <div class="stars" id="stars"></div>
+        <p class="result-title" id="result-title"></p>
+        <p id="result-detail"></p>
+        <div id="review" class="review"></div>
+        <div class="actions">
+          <button class="btn ghost" id="btn-retry-errors" hidden>🔁 Revoir mes erreurs</button>
+          <button class="btn primary" id="btn-replay">🔄 Rejouer</button>
+          <button class="btn ghost" id="btn-menu">🏠 Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Espace parents -->
+    <section id="screen-edit" class="screen">
+      <h2>✏️ La liste de mots</h2>
+      <p class="help">
+        Un mot par ligne : <b>mot arabe</b> ; <b>traduction</b> ; <b>emoji</b> (la traduction et l'emoji sont facultatifs).<br>
+        Exemple : <span dir="rtl" lang="ar" class="ar-inline">تِلْمِيذٌ</span> ; élève ; 🧑‍🎓
+      </p>
+      <textarea id="words-text" dir="auto" rows="12" spellcheck="false"></textarea>
+      <p class="edit-msg" id="edit-msg"></p>
+      <div class="actions wrap">
+        <button class="btn primary" id="btn-save">💾 Enregistrer</button>
+        <button class="btn ghost" id="btn-test-voice">🔊 Tester la voix</button>
+        <button class="btn ghost" id="btn-share">🔗 Copier un lien de partage</button>
+        <button class="btn ghost" id="btn-reset">↩️ Liste d'exemple</button>
+      </div>
+
+      <h2>⚙️ Réglages</h2>
+      <div class="settings">
+        <label>Façon d'écrire (« J'écris 3 fois » et dictée)
+          <select id="opt-input">
+            <option value="main">✍️ À la main (ardoise)</option>
+            <option value="clavier">⌨️ Clavier arabe</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="opt-harakat" checked> Dictée : exiger les voyelles (harakat)</label>
+        <label><input type="checkbox" id="opt-hamza"> Dictée : accepter ا à la place de أ / إ / آ et ه à la place de ة</label>
+        <label><input type="checkbox" id="opt-show-harakat" checked> Afficher les voyelles dans les quiz</label>
+        <label>Nombre de questions par partie
+          <select id="opt-count">
+            <option value="5">5</option>
+            <option value="10">10</option>
+            <option value="15">15</option>
+            <option value="0" selected>Toute la liste</option>
+          </select>
+        </label>
+        <label>Vitesse de la voix
+          <input type="range" id="opt-rate" min="0.5" max="1.1" step="0.1" value="0.8">
+        </label>
+        <label>Voix
+          <select id="opt-voice"></select>
+        </label>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="btn-back">⬅️ Retour</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+  <script src="words.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
