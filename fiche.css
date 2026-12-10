@@ -1,0 +1,62 @@
+/* Fiche d'écriture imprimable (fiche.html). Feuille A4, mots arabes à repasser puis à recopier. */
+
+.fiche-page a.icon-btn { text-decoration: none; }
+.fiche-page main { padding-bottom: 0; }
+
+.f-settings { margin-bottom: 14px; }
+.f-words { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.f-words label {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--card-soft); border: 2px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 8px;
+}
+.f-words label .ar { font-size: 1.35rem; }
+.f-words input { width: 20px; height: 20px; }
+.f-sel { display: flex; gap: 14px; margin-top: 6px; }
+.f-note-warn { background: var(--info-bg); color: var(--info-ink); border-radius: 12px; padding: 10px 14px; }
+.fiche-page a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* ----- Aperçu à l'écran ----- */
+.sheet-zone { padding: 8px 16px 32px; overflow: hidden; }
+.sheet-scale { width: 210mm; margin: 0 auto; transform-origin: top left; }
+.sheet {
+  width: 210mm; min-height: 297mm; padding: 12mm;
+  background: #fff; color: #1d1d1f;
+  box-shadow: 0 4px 18px rgba(0,0,0,.18); border-radius: 4px;
+  font-family: "Fredoka", "Comic Sans MS", system-ui, sans-serif;
+}
+
+/* ----- Contenu de la feuille ----- */
+.sh-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12mm; border-bottom: 0.6mm solid #333; padding-bottom: 3mm; }
+.sh-title { font-size: 15pt; font-weight: 600; margin: 0; }
+.sh-fields { display: flex; gap: 8mm; font-size: 11pt; white-space: nowrap; }
+.sh-fields span { display: inline-block; border-bottom: 0.3mm solid #555; min-width: 38mm; margin-inline-start: 2mm; }
+.sh-consigne { font-size: 11pt; margin: 3mm 0 4mm; color: #333; }
+
+.wb { display: flex; gap: 3mm; margin-bottom: 4mm; break-inside: avoid; page-break-inside: avoid; }
+.wb-cells { flex: 1; display: grid; direction: rtl; border: 0.3mm solid #b5b5b5; border-radius: 2mm; overflow: hidden; }
+.wb-cell { height: 22mm; border-inline-start: 0.2mm dashed #cfcfcf; border-top: 0.2mm solid #dedede; }
+.wb-cell svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wb-meta {
+  width: 28mm; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; font-size: 10pt; color: #444; gap: 1mm;
+}
+.wb-meta .em { font-size: 22pt; line-height: 1; }
+.sheet.grid .wb-cells {
+  background-image:
+    linear-gradient(to right, #e3ecf5 0.2mm, transparent 0.2mm),
+    linear-gradient(to bottom, #e3ecf5 0.2mm, transparent 0.2mm);
+  background-size: 5mm 5mm;
+}
+.sh-empty { text-align: center; color: #777; margin-top: 30mm; font-size: 13pt; }
+
+/* ----- Impression ----- */
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; }
+  body { min-height: 0; }
+  .no-print { display: none !important; }
+  .sheet-zone { padding: 0; overflow: visible; }
+  .sheet-scale { width: auto; transform: none !important; height: auto !important; }
+  .sheet { width: auto; min-height: 0; padding: 0; box-shadow: none; border-radius: 0; }
+  .sheet, .sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
