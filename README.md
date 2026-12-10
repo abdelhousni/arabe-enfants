@@ -22,16 +22,24 @@ en pointillés pour repasser dessus. Le bouton **⌨️ Clavier** passe au clavi
 
 À la fin : étoiles, score et liste des mots à revoir (bouton « Revoir mes erreurs »).
 
+## Langue et thème
+
+En haut de l'écran : **FR / NL** change la langue de l'interface (français ou néerlandais), et le bouton
+**🌙 / ☀️** passe en mode nuit ou en mode jour. Au premier lancement, l'app suit la langue et le thème de l'appareil.
+Les choix sont retenus dans le navigateur.
+
 ## La liste de mots (espace parents)
 
 Bouton **✏️ Mes mots (parents)** sur l'accueil. Un mot par ligne :
 
 ```
-مَدَارِسُ ; écoles ; 🏫
-تِلْمِيذٌ ; élève ; 🧑‍🎓
+مَدَارِسُ ; écoles ; scholen ; 🏫
+تِلْمِيذٌ ; élève ; leerling ; 🧑‍🎓
 ```
 
-La traduction et l'emoji sont facultatifs (mais nécessaires pour les jeux « image » et « sens »).
+Format : `mot arabe ; français ; néerlandais ; emoji`. Seul le mot arabe est obligatoire, mais les jeux « image »
+et « sens » ont besoin d'une traduction ou d'un emoji. L'app affiche la traduction dans la langue choisie,
+ou l'autre si elle manque. L'ancien format `mot arabe ; français ; emoji` reste accepté.
 La liste est enregistrée dans le navigateur. Le bouton **🔗 Copier un lien de partage** crée un lien
 qui ouvre l'application avec cette liste (pratique pour l'envoyer à un autre appareil).
 
