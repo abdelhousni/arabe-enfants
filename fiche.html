@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fiche d'écriture – Mes mots en arabe</title>
+  <script>
+    // Même thème que l'application (l'aperçu de la feuille reste blanc)
+    try { var st = JSON.parse(localStorage.getItem("arabe-enfants:reglages") || "{}"); if (st.theme === "dark" || st.theme === "light") document.documentElement.dataset.theme = st.theme; } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="fiche.css">
+</head>
+<body class="fiche-page">
+  <header class="topbar no-print">
+    <a class="icon-btn" id="f-back" href="index.html">🏠</a>
+    <h1 id="f-title">Fiche à imprimer</h1>
+  </header>
+
+  <main class="no-print">
+    <p class="help" id="f-intro"></p>
+
+    <div class="settings f-settings">
+      <div>
+        <span id="f-l-words"></span>
+        <div class="f-words" id="f-words"></div>
+        <div class="f-sel">
+          <button type="button" class="link-btn" id="f-all"></button>
+          <button type="button" class="link-btn" id="f-none"></button>
+        </div>
+      </div>
+      <label><span id="f-l-style"></span>
+        <select id="f-style">
+          <option value="dots"></option>
+          <option value="grey"></option>
+          <option value="outline"></option>
+        </select>
+      </label>
+      <label><span id="f-l-per"></span>
+        <select id="f-per">
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </label>
+      <label><span id="f-l-lines"></span>
+        <select id="f-lines">
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="f-model"> <span id="f-l-model"></span></label>
+      <label><input type="checkbox" id="f-meaning"> <span id="f-l-meaning"></span></label>
+      <label><input type="checkbox" id="f-grid"> <span id="f-l-grid"></span></label>
+    </div>
+
+    <div class="actions wrap">
+      <button type="button" class="btn primary" id="f-print"></button>
+      <a class="btn ghost" id="f-open" href="#" hidden></a>
+    </div>
+    <p class="help" id="f-note"></p>
+  </main>
+
+  <!-- La feuille A4 (aperçu à l'écran, seule chose imprimée) -->
+  <div class="sheet-zone">
+    <div class="sheet-scale" id="sheet-scale">
+      <article class="sheet" id="sheet"></article>
+    </div>
+  </div>
+
+  <script src="words.js"></script>
+  <script src="fiche.js"></script>
+</body>
+</html>
