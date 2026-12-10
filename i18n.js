@@ -113,7 +113,29 @@ window.I18N = {
     linkCopied: "🔗 Lien copié ! Envoyez-le : il ouvrira l'app avec cette liste de mots.",
     copyThisLink: "Copiez ce lien :",
     resetMsg: "Liste d'exemple chargée. Cliquez sur « Enregistrer » pour la garder.",
-    importConfirm: function (n) { return "Charger la liste partagée (" + n + " mots) ? Elle remplacera la liste actuelle."; }
+    importConfirm: function (n) { return "Charger la liste partagée (" + n + " mots) ? Elle remplacera la liste actuelle."; },
+    // Suivi des progrès
+    progressBtn: "📈 Mes progrès",
+    progressTitle: "📈 Mes progrès",
+    progressHelp: "Chaque mot est une petite plante. Quand tu l'écris juste du premier coup (dictée ou « J'écris 3 fois »), elle grandit 🌱 → 🌿 → 🪴 → 🌳, une fois par jour au maximum. Après 4 jours réussis, le mot est acquis 🌳. Un mot raté redevient une pousse et revient dès la prochaine partie.",
+    reviewBanner: function (n) { return "🔁 " + n + " mot" + (n > 1 ? "s" : "") + " à revoir aujourd'hui"; },
+    reviewGo: "Réviser",
+    reviewNow: function (n) { return "🔁 Réviser maintenant (" + n + ")"; },
+    nothingDue: "🎉 Rien à revoir aujourd'hui !",
+    st_mastered: "acquis",
+    st_learning: "en cours",
+    st_due: "à revoir aujourd'hui",
+    st_new: "nouveaux",
+    rowStats: function (ok, seen) { return ok + " / " + seen + " réussi" + (ok > 1 ? "s" : ""); },
+    rowNew: "pas encore vu",
+    rowDue: "à revoir",
+    rowIn: function (n) { return "dans " + n + " jour" + (n > 1 ? "s" : ""); },
+    resetProgress: "↩️ Remettre à zéro",
+    resetConfirm: "⚠️ Sûr ? Cliquez encore pour tout effacer",
+    resetDone: "Les progrès ont été remis à zéro.",
+    resultsProgress: function (m, n, d) { return "🌳 " + m + " mot" + (m > 1 ? "s" : "") + " acquis sur " + n + (d ? " · 🔁 " + d + " à revoir" : ""); },
+    grownTitle: "🌳 Nouveaux mots acquis :",
+    againLater: "On le revoit à la fin de la partie 👍"
   },
 
   nl: {
@@ -227,6 +249,28 @@ window.I18N = {
     linkCopied: "🔗 Link gekopieerd! Stuur hem door: hij opent de app met deze woordenlijst.",
     copyThisLink: "Kopieer deze link:",
     resetMsg: "Voorbeeldlijst geladen. Klik op „Opslaan” om ze te bewaren.",
-    importConfirm: function (n) { return "De gedeelde lijst laden (" + n + " woorden)? Ze vervangt de huidige lijst."; }
+    importConfirm: function (n) { return "De gedeelde lijst laden (" + n + " woorden)? Ze vervangt de huidige lijst."; },
+    // Vooruitgang
+    progressBtn: "📈 Mijn vooruitgang",
+    progressTitle: "📈 Mijn vooruitgang",
+    progressHelp: "Elk woord is een klein plantje. Als je het in één keer juist schrijft (dictee of „Ik schrijf 3 keer”), groeit het 🌱 → 🌿 → 🪴 → 🌳, hoogstens één keer per dag. Na 4 geslaagde dagen ken je het woord 🌳. Een gemist woord wordt weer een kiempje en komt bij het volgende spel terug.",
+    reviewBanner: function (n) { return "🔁 " + n + (n === 1 ? " woord" : " woorden") + " om vandaag te herhalen"; },
+    reviewGo: "Herhalen",
+    reviewNow: function (n) { return "🔁 Nu herhalen (" + n + ")"; },
+    nothingDue: "🎉 Vandaag niets te herhalen!",
+    st_mastered: "gekend",
+    st_learning: "bezig",
+    st_due: "vandaag herhalen",
+    st_new: "nieuw",
+    rowStats: function (ok, seen) { return ok + " / " + seen + " juist"; },
+    rowNew: "nog niet geoefend",
+    rowDue: "herhalen",
+    rowIn: function (n) { return "over " + n + (n === 1 ? " dag" : " dagen"); },
+    resetProgress: "↩️ Alles wissen",
+    resetConfirm: "⚠️ Zeker? Klik nog eens om alles te wissen",
+    resetDone: "De vooruitgang is gewist.",
+    resultsProgress: function (m, n, d) { return "🌳 " + m + " van de " + n + " woorden gekend" + (d ? " · 🔁 " + d + " herhalen" : ""); },
+    grownTitle: "🌳 Nieuw gekende woorden:",
+    againLater: "We oefenen het straks nog eens 👍"
   }
 };
