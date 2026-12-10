@@ -1,0 +1,897 @@
+(function () {
+  "use strict";
+
+  // ---------- Stockage ----------
+  var KEY_WORDS = "arabe-enfants:mots";
+  var KEY_SETTINGS = "arabe-enfants:reglages";
+
+  var DEFAULT_SETTINGS = {
+    requireHarakat: true,
+    hamzaTolerant: false,
+    showHarakat: true,
+    count: 0,
+    rate: 0.8,
+    voiceURI: "",
+    inputMode: "main"
+  };
+
+  function load(key, fallback) {
+    try {
+      var v = localStorage.getItem(key);
+      return v ? JSON.parse(v) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* mode privé */ }
+  }
+
+  var words = load(KEY_WORDS, null) || window.DEFAULT_WORDS.slice();
+  var settings = Object.assign({}, DEFAULT_SETTINGS, load(KEY_SETTINGS, {}));
+
+  // ---------- Outils arabe ----------
+  var HARAKAT_RE = /[ً-ْٰ]/g; // fatha, damma, kasra, tanwin, shadda, soukoun, alif suscrit
+  var TATWEEL_RE = /ـ/g;
+
+  function stripHarakat(s) { return s.replace(HARAKAT_RE, ""); }
+
+  function normalize(s, opts) {
+    s = (s || "").normalize("NFC").replace(TATWEEL_RE, "").replace(/\s+/g, " ").trim();
+    if (!opts.requireHarakat) s = stripHarakat(s);
+    if (opts.hamzaTolerant) {
+      s = s.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+    }
+    return s;
+  }
+
+  function display(ar) { return settings.showHarakat ? ar : stripHarakat(ar); }
+
+  // ---------- Synthèse vocale ----------
+  var synth = window.speechSynthesis;
+  var arVoices = [];
+
+  function refreshVoices() {
+    if (!synth) return;
+    arVoices = synth.getVoices().filter(function (v) { return /^ar(\b|[-_])/i.test(v.lang); });
+    var sel = $("opt-voice");
+    sel.innerHTML = "";
+    var auto = document.createElement("option");
+    auto.value = "";
+    auto.textContent = arVoices.length ? "Automatique" : "Aucune voix arabe trouvée";
+    sel.appendChild(auto);
+    arVoices.forEach(function (v) {
+      var o = document.createElement("option");
+      o.value = v.voiceURI;
+      o.textContent = v.name + " (" + v.lang + ")";
+      sel.appendChild(o);
+    });
+    sel.value = settings.voiceURI;
+    if (sel.value !== settings.voiceURI) sel.value = "";
+    $("tts-warn").hidden = !!arVoices.length || !voicesLoaded;
+  }
+
+  var voicesLoaded = false;
+  if (synth) {
+    synth.onvoiceschanged = function () { voicesLoaded = true; refreshVoices(); };
+    // Certains navigateurs ne déclenchent jamais onvoiceschanged
+    setTimeout(function () { voicesLoaded = true; refreshVoices(); }, 1500);
+  }
+
+  function speak(text) {
+    if (!synth) return;
+    synth.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "ar-SA";
+    var v = arVoices.filter(function (x) { return x.voiceURI === settings.voiceURI; })[0] || arVoices[0];
+    if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = settings.rate;
+    synth.speak(u);
+  }
+
+  // ---------- Utilitaires ----------
+  function $(id) { return document.getElementById(id); }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function arSpan(text, cls) {
+    var s = el("span", "ar " + (cls || ""), text);
+    s.lang = "ar"; s.dir = "rtl";
+    return s;
+  }
+
+  function show(screen) {
+    document.querySelectorAll(".screen").forEach(function (s) { s.classList.remove("active"); });
+    $("screen-" + screen).classList.add("active");
+    $("score-pill").hidden = screen !== "game";
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- Accueil ----------
+  function renderHome() {
+    $("word-count").textContent = words.length + " mot" + (words.length > 1 ? "s" : "") + " dans la liste";
+    show("home");
+  }
+
+  // ---------- Jeu ----------
+  var MODES = {
+    recopie: { needs: function (w) { return true; }, min: 1 },
+    dictee: { needs: function (w) { return true; }, min: 1 },
+    ecoute: { needs: function (w) { return true; }, min: 2 },
+    image:  { needs: function (w) { return w.img || w.fr; }, min: 2 },
+    sens:   { needs: function (w) { return w.fr || w.img; }, min: 2 }
+  };
+
+  var game = null;
+
+  function startGame(mode, pool) {
+    var eligible = (pool || words).filter(MODES[mode].needs);
+    if (eligible.length < MODES[mode].min) {
+      alertBox(mode === "dictee"
+        ? "Il faut au moins un mot dans la liste."
+        : "Il faut au moins 2 mots (avec une traduction ou un emoji pour ce jeu). Ajoutez-en dans « Mes mots ».");
+      return;
+    }
+    var list = shuffle(eligible);
+    var n = settings.count && !pool ? Math.min(settings.count, list.length) : list.length;
+    game = {
+      mode: mode,
+      items: list.slice(0, n),
+      choicesPool: words.filter(MODES[mode].needs),
+      index: 0,
+      score: 0,
+      firstTry: 0,
+      errors: [],
+      attempt: 0,
+      answered: false
+    };
+    $("score").textContent = "0";
+    show("game");
+    nextQuestion();
+  }
+
+  function current() { return game.items[game.index]; }
+
+  function nextQuestion() {
+    game.attempt = 0;
+    game.answered = false;
+    var w = current();
+    var total = game.items.length;
+    $("q-count").textContent = "Question " + (game.index + 1) + " / " + total;
+    $("progress-bar").style.width = (game.index / total * 100) + "%";
+    $("feedback").hidden = true;
+    $("feedback").className = "feedback";
+    $("next-zone").hidden = true;
+
+    var prompt = $("prompt");
+    prompt.innerHTML = "";
+    var isDictee = game.mode === "dictee" || game.mode === "recopie";
+    game.copies = 0;
+    $("dictee-zone").hidden = !isDictee;
+    $("choices").hidden = isDictee;
+
+    if (game.mode === "recopie") {
+      game.peeked = false;
+      var mb = el("button", "speak-btn", "🔊");
+      mb.setAttribute("aria-label", "Écouter le mot");
+      mb.onclick = function () { speak(w.ar); };
+      prompt.appendChild(mb);
+      if (w.fr || w.img) prompt.appendChild(el("p", "prompt-fr small", (w.img ? w.img + " " : "") + (w.fr || "")));
+      prompt.appendChild(el("p", "prompt-help", "Écoute et écris le mot " + COPIES + " fois, avec les voyelles"));
+      var model = arSpan(w.ar, "prompt-ar model");
+      model.id = "model-word";
+      model.hidden = true;
+      prompt.appendChild(model);
+      var pk = el("button", "link-btn", "👀 Voir le mot (aide)");
+      pk.id = "btn-peek";
+      pk.onclick = peek;
+      prompt.appendChild(pk);
+      var slots = el("div", "slots");
+      slots.id = "slots";
+      for (var i = 0; i < COPIES; i++) slots.appendChild(el("span", "slot", "✏️"));
+      prompt.appendChild(slots);
+      setTimeout(function () { speak(w.ar); }, 300);
+    } else if (game.mode === "dictee" || game.mode === "ecoute") {
+      var b = el("button", "speak-btn", "🔊");
+      b.setAttribute("aria-label", "Écouter le mot");
+      b.onclick = function () { speak(w.ar); };
+      prompt.appendChild(b);
+      prompt.appendChild(el("p", "prompt-help", isDictee ? "Écoute et écris le mot" : "Écoute et choisis le bon mot"));
+      setTimeout(function () { speak(w.ar); }, 300);
+    } else if (game.mode === "image") {
+      if (w.img) prompt.appendChild(el("div", "prompt-img", w.img));
+      if (w.fr) prompt.appendChild(el("p", "prompt-fr", w.fr));
+      prompt.appendChild(el("p", "prompt-help", "Quel est ce mot en arabe ?"));
+    } else if (game.mode === "sens") {
+      var wrap = el("div", "prompt-ar-wrap");
+      wrap.appendChild(arSpan(display(w.ar), "prompt-ar"));
+      var sb = el("button", "speak-btn small", "🔊");
+      sb.setAttribute("aria-label", "Écouter le mot");
+      sb.onclick = function () { speak(w.ar); };
+      wrap.appendChild(sb);
+      prompt.appendChild(wrap);
+      prompt.appendChild(el("p", "prompt-help", "Que veut dire ce mot ?"));
+    }
+
+    if (isDictee) {
+      applyInputMode();
+      slateReset();
+      $("btn-ghost").hidden = game.mode !== "recopie";
+      $("btn-hint2").hidden = game.mode === "recopie";
+      $("btn-listen2").hidden = game.mode === "recopie";
+      var input = $("answer");
+      input.value = "";
+      input.classList.remove("ok", "ko");
+      $("btn-check").disabled = false;
+      $("btn-hint").disabled = false;
+      $("btn-hint").hidden = game.mode === "recopie";
+      if (settings.inputMode === "clavier" && !matchMedia("(pointer: coarse)").matches) input.focus();
+    } else {
+      renderChoices(w);
+    }
+  }
+
+  function renderChoices(w) {
+    var box = $("choices");
+    box.innerHTML = "";
+    var others = shuffle(game.choicesPool.filter(function (x) {
+      return stripHarakat(x.ar) !== stripHarakat(w.ar) && (game.mode !== "sens" || x.fr !== w.fr);
+    })).slice(0, 3);
+    var options = shuffle([w].concat(others));
+    options.forEach(function (opt) {
+      var b = el("button", "choice");
+      if (game.mode === "sens") {
+        if (opt.img) b.appendChild(el("span", "choice-img", opt.img));
+        if (opt.fr) b.appendChild(el("span", "choice-fr", opt.fr));
+      } else {
+        b.appendChild(arSpan(display(opt.ar), "choice-ar"));
+      }
+      if (opt === w) b.dataset.correct = "1";
+      b.onclick = function () { onChoice(b, opt === w); };
+      box.appendChild(b);
+    });
+  }
+
+  function onChoice(btn, ok) {
+    if (game.answered) return;
+    if (ok) {
+      btn.classList.add("ok");
+      success();
+    } else {
+      btn.classList.add("ko");
+      btn.disabled = true;
+      game.attempt++;
+      if (game.attempt >= 2) {
+        // montrer la bonne réponse
+        var w = current();
+        $("choices").querySelectorAll(".choice").forEach(function (b, i) {
+          b.disabled = true;
+        });
+        markCorrectChoice();
+        failure(w);
+      } else {
+        feedback("ko", "Oups ! Essaie encore 💪");
+      }
+    }
+  }
+
+  function markCorrectChoice() {
+    var c = $("choices").querySelector('[data-correct="1"]');
+    if (c) c.classList.add("ok");
+  }
+
+  function feedback(kind, text, extraNode) {
+    var f = $("feedback");
+    f.hidden = false;
+    f.className = "feedback " + kind;
+    f.innerHTML = "";
+    f.appendChild(el("p", "fb-text", text));
+    if (extraNode) f.appendChild(extraNode);
+  }
+
+  var BRAVO = ["Bravo ! 🎉", "Super ! 🌟", "Génial ! 🚀", "Excellent ! 🏆", "Bien joué ! 👏", "Parfait ! 💯"];
+
+  function answerCard(w) {
+    var c = el("div", "answer-card");
+    if (w.img) c.appendChild(el("span", "ac-img", w.img));
+    c.appendChild(arSpan(w.ar, "ac-ar"));
+    if (w.fr) c.appendChild(el("span", "ac-fr", w.fr));
+    var b = el("button", "speak-btn small", "🔊");
+    b.setAttribute("aria-label", "Écouter le mot");
+    b.onclick = function () { speak(w.ar); };
+    c.appendChild(b);
+    return c;
+  }
+
+  function success() {
+    var w = current();
+    game.answered = true;
+    var pts = game.attempt === 0 ? 2 : 1;
+    if (game.attempt === 0) game.firstTry++;
+    game.score += pts;
+    $("score").textContent = game.score;
+    feedback("ok", BRAVO[Math.floor(Math.random() * BRAVO.length)], answerCard(w));
+    if (game.mode === "image" || game.mode === "sens") speak(w.ar);
+    confetti(game.attempt === 0 ? 14 : 6);
+    endQuestion();
+  }
+
+  function failure(w) {
+    game.answered = true;
+    game.errors.push(w);
+    feedback("ko", "Ce n'est pas grave ! La bonne réponse était :", answerCard(w));
+    speak(w.ar);
+    endQuestion();
+  }
+
+  function endQuestion() {
+    slate.locked = true;
+    $("hand-tools").hidden = true;
+    $("compare").hidden = true;
+    $("btn-check").disabled = true;
+    $("btn-hint").disabled = true;
+    $("next-zone").hidden = false;
+    $("btn-next").focus();
+  }
+
+  function goNext() {
+    game.index++;
+    if (game.index >= game.items.length) finish();
+    else nextQuestion();
+  }
+
+  // ----- Dictée -----
+  var COPIES = 3;
+
+  // Écrire 3 fois : le mot est caché, l'enfant peut le voir en aide (compté comme une erreur)
+  function peek() {
+    if (!game || game.mode !== "recopie" || game.answered) return;
+    if (!game.peeked) { game.peeked = true; game.attempt++; }
+    $("model-word").hidden = false;
+    $("btn-peek").hidden = true;
+  }
+  function hideModel() {
+    if (!$("model-word")) return;
+    $("model-word").hidden = true;
+    $("btn-peek").hidden = false;
+    if (slate.ghost) { slate.ghost = false; $("btn-ghost").classList.remove("on"); }
+  }
+
+  function checkCopy(input, w, given) {
+    var strict = { requireHarakat: true, hamzaTolerant: false };
+    if (normalize(given, strict) === normalize(w.ar, strict)) {
+      var slot = $("slots").children[game.copies];
+      slot.textContent = "✅";
+      slot.classList.add("done");
+      game.copies++;
+      hideModel();
+      input.value = "";
+      input.classList.remove("ko");
+      if (game.copies >= COPIES) {
+        if (game.attempt > 0) game.errors.push(w);
+        success();
+      } else {
+        feedback("ok", "Bien ! Encore " + (COPIES - game.copies) + " fois ✍️");
+        confetti(4);
+      }
+    } else {
+      game.attempt++;
+      input.classList.add("ko");
+      var msg = "Écoute bien et corrige 👂";
+      if (stripHarakat(normalize(given, strict)) === stripHarakat(normalize(w.ar, strict))) {
+        msg = "Les lettres sont bonnes ! Vérifie les voyelles (harakat) 👀";
+      }
+      feedback("ko", msg);
+    }
+  }
+
+  function checkDictee() {
+    if (game.answered) return;
+    var input = $("answer");
+    var w = current();
+    var given = input.value;
+    if (!given.trim()) {
+      feedback("info", "Écris le mot avec le clavier 😉");
+      return;
+    }
+    if (game.mode === "recopie") { checkCopy(input, w, given); return; }
+    var ok = normalize(given, settings) === normalize(w.ar, settings);
+    if (ok) {
+      input.classList.remove("ko");
+      input.classList.add("ok");
+      success();
+    } else {
+      game.attempt++;
+      input.classList.add("ko");
+      if (game.attempt >= 2) {
+        failure(w);
+      } else {
+        var msg = "Presque ! Écoute bien et essaie encore 💪";
+        // Indice utile : bonnes lettres mais voyelles fausses
+        if (settings.requireHarakat && stripHarakat(normalize(given, settings)) === stripHarakat(normalize(w.ar, settings))) {
+          msg = "Les lettres sont bonnes ! Vérifie les voyelles (harakat) 👀";
+        }
+        feedback("ko", msg);
+        speak(w.ar);
+      }
+    }
+  }
+
+  function showHint() {
+    var w = current();
+    var bits = [];
+    var base = stripHarakat(w.ar).replace(/\s/g, "");
+    var nb = Array.from(base).length;
+    var hint = el("div", "hint");
+    if (w.img) hint.appendChild(el("span", "hint-img", w.img));
+    var t = (w.fr ? "« " + w.fr + " » · " : "") + nb + " lettre" + (nb > 1 ? "s" : "") + " · commence par ";
+    hint.appendChild(el("span", null, t));
+    hint.appendChild(arSpan(Array.from(base)[0], "hint-ar"));
+    feedback("info", "Indice 💡", hint);
+  }
+
+  // ----- Clavier arabe -----
+  var KEY_ROWS = [
+    ["ا", "ب", "ت", "ث", "ج", "ح", "خ"],
+    ["د", "ذ", "ر", "ز", "س", "ش", "ص"],
+    ["ض", "ط", "ظ", "ع", "غ", "ف", "ق"],
+    ["ك", "ل", "م", "ن", "ه", "و", "ي"],
+    ["ء", "أ", "إ", "آ", "ؤ", "ئ", "ة", "ى"],
+    ["َ", "ُ", "ِ", "ْ", "ّ", "ً", "ٌ", "ٍ"]
+  ];
+  var HARAKA_NAMES = {
+    "َ": "fatha", "ُ": "damma", "ِ": "kasra", "ْ": "soukoun",
+    "ّ": "chadda", "ً": "tanwin fatha", "ٌ": "tanwin damma", "ٍ": "tanwin kasra"
+  };
+
+  function buildKeyboard() {
+    var kb = $("keyboard");
+    KEY_ROWS.forEach(function (row, ri) {
+      var r = el("div", "kb-row" + (ri === KEY_ROWS.length - 1 ? " harakat" : ""));
+      row.forEach(function (ch) {
+        var isHaraka = !!HARAKA_NAMES[ch];
+        var k = el("button", "key" + (isHaraka ? " haraka" : ""), isHaraka ? "◌" + ch : ch);
+        k.type = "button";
+        k.lang = "ar";
+        if (isHaraka) k.title = HARAKA_NAMES[ch];
+        k.onclick = function () { typeChar(ch); };
+        r.appendChild(k);
+      });
+      kb.appendChild(r);
+    });
+    var last = el("div", "kb-row");
+    var del = el("button", "key wide del", "⌫ Effacer");
+    del.type = "button";
+    del.onclick = backspace;
+    var sp = el("button", "key wide space", "espace");
+    sp.type = "button";
+    sp.onclick = function () { typeChar(" "); };
+    var listen = el("button", "key wide listen", "🔊 Réécouter");
+    listen.type = "button";
+    listen.onclick = function () { speak(current().ar); };
+    last.appendChild(listen);
+    last.appendChild(sp);
+    last.appendChild(del);
+    kb.appendChild(last);
+  }
+
+  function typeChar(ch) {
+    if (!game || game.answered) return;
+    var input = $("answer");
+    var s = input.selectionStart, e = input.selectionEnd;
+    if (s == null || document.activeElement !== input) { s = e = input.value.length; }
+    input.value = input.value.slice(0, s) + ch + input.value.slice(e);
+    input.classList.remove("ko");
+    var pos = s + ch.length;
+    try { input.setSelectionRange(pos, pos); } catch (x) {}
+  }
+
+  function backspace() {
+    if (!game || game.answered) return;
+    var input = $("answer");
+    var s = input.selectionStart, e = input.selectionEnd;
+    if (s == null || document.activeElement !== input) { s = e = input.value.length; }
+    if (s === e && s > 0) s--;
+    input.value = input.value.slice(0, s) + input.value.slice(e);
+    input.classList.remove("ko");
+    try { input.setSelectionRange(s, s); } catch (x) {}
+  }
+
+  // ----- Ardoise (écriture à la main) -----
+  var slate = { strokes: [], cur: null, locked: false, ghost: false, w: 0, h: 0 };
+
+  function applyInputMode() {
+    var main = settings.inputMode !== "clavier";
+    $("hand-zone").hidden = !main;
+    $("kb-zone").hidden = main;
+    $("tog-main").classList.toggle("on", main);
+    $("tog-clavier").classList.toggle("on", !main);
+    if (main) slateResize();
+  }
+
+  function setInputMode(mode) {
+    settings.inputMode = mode;
+    save(KEY_SETTINGS, settings);
+    applyInputMode();
+  }
+
+  function slateReset() {
+    slate.strokes = [];
+    slate.cur = null;
+    slate.locked = false;
+    $("hand-tools").hidden = false;
+    $("compare").hidden = true;
+    $("btn-ghost").classList.toggle("on", slate.ghost);
+    slateDraw();
+  }
+
+  function slateResize() {
+    var c = $("slate");
+    var r = c.getBoundingClientRect();
+    if (!r.width) return;
+    var dpr = window.devicePixelRatio || 1;
+    slate.w = r.width; slate.h = r.height;
+    c.width = Math.round(r.width * dpr);
+    c.height = Math.round(r.height * dpr);
+    c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+    slateDraw();
+  }
+
+  function slateDraw() {
+    var c = $("slate");
+    var ctx = c.getContext("2d");
+    var W = slate.w, H = slate.h;
+    if (!W) return;
+    ctx.clearRect(0, 0, W, H);
+    // lignes de cahier
+    ctx.strokeStyle = "#cfe3f7";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    [0.3, 0.62].forEach(function (y) {
+      ctx.beginPath(); ctx.moveTo(10, H * y); ctx.lineTo(W - 10, H * y); ctx.stroke();
+    });
+    // modèle en pointillés (recopie)
+    if (slate.ghost && game && game.mode === "recopie") {
+      var size = Math.min(H * 0.42, W / Math.max(2.5, Array.from(stripHarakat(current().ar)).length * 0.62));
+      ctx.font = "700 " + size + "px 'Noto Naskh Arabic', 'Amiri', serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.direction = "rtl";
+      ctx.setLineDash([3, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#b9b2a8";
+      ctx.fillStyle = "rgba(0,0,0,0.05)";
+      ctx.fillText(current().ar, W / 2, H * 0.62);
+      ctx.strokeText(current().ar, W / 2, H * 0.62);
+      ctx.setLineDash([]);
+    }
+    // traits de l'enfant
+    ctx.strokeStyle = "#2d2a32";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    slate.strokes.concat(slate.cur ? [slate.cur] : []).forEach(function (st) {
+      if (!st.length) return;
+      ctx.lineWidth = st.width;
+      ctx.beginPath();
+      ctx.moveTo(st[0][0], st[0][1]);
+      if (st.length === 1) ctx.lineTo(st[0][0] + 0.1, st[0][1] + 0.1);
+      for (var i = 1; i < st.length; i++) ctx.lineTo(st[i][0], st[i][1]);
+      ctx.stroke();
+    });
+  }
+
+  function slatePoint(e) {
+    var r = $("slate").getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+
+  function initSlate() {
+    var c = $("slate");
+    c.addEventListener("pointerdown", function (e) {
+      if (slate.locked || !game || game.answered) return;
+      e.preventDefault();
+      try { c.setPointerCapture(e.pointerId); } catch (x) {}
+      slate.cur = [slatePoint(e)];
+      slate.cur.width = Math.max(4, Math.min(8, slate.h / 32));
+      slateDraw();
+    });
+    c.addEventListener("pointermove", function (e) {
+      if (!slate.cur) return;
+      e.preventDefault();
+      var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      (evs.length ? evs : [e]).forEach(function (ev) { slate.cur.push(slatePoint(ev)); });
+      slateDraw();
+    });
+    function end() {
+      if (!slate.cur) return;
+      slate.strokes.push(slate.cur);
+      slate.cur = null;
+      slateDraw();
+    }
+    c.addEventListener("pointerup", end);
+    c.addEventListener("pointercancel", end);
+    if (window.ResizeObserver) new ResizeObserver(slateResize).observe(c);
+    window.addEventListener("resize", slateResize);
+  }
+
+  function handDone() {
+    if (!game || game.answered || slate.locked) return;
+    if (!slate.strokes.length) {
+      feedback("info", "Écris le mot sur l'ardoise avec ton doigt ✍️");
+      return;
+    }
+    slate.locked = true;
+    $("feedback").hidden = true;
+    $("hand-tools").hidden = true;
+    var m = $("compare-model");
+    m.innerHTML = "";
+    m.appendChild(arSpan(current().ar, "compare-ar"));
+    $("compare").hidden = false;
+    if (game.mode === "dictee") speak(current().ar);
+    $("compare").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function selfCheck(ok) {
+    var w = current();
+    $("compare").hidden = true;
+    if (game.mode === "recopie") {
+      if (ok) {
+        var slot = $("slots").children[game.copies];
+        slot.textContent = "✅";
+        slot.classList.add("done");
+        game.copies++;
+        hideModel();
+        if (game.copies >= COPIES) {
+          if (game.attempt > 0) game.errors.push(w);
+          success();
+          return;
+        }
+        feedback("ok", "Bien ! Encore " + (COPIES - game.copies) + " fois ✍️");
+        confetti(4);
+      } else {
+        game.attempt++;
+        feedback("ko", "Pas grave ! Écoute bien et réessaie 💪");
+      }
+      slateReset();
+    } else {
+      if (ok) success(); else { game.attempt = 2; failure(w); }
+    }
+  }
+
+  // ----- Résultats -----
+  function finish() {
+    $("progress-bar").style.width = "100%";
+    var total = game.items.length;
+    var max = total * 2;
+    var ratio = game.score / max;
+    var stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : ratio >= 0.3 ? 1 : 0;
+    $("stars").textContent = "⭐".repeat(stars) + "☆".repeat(3 - stars);
+    $("result-title").textContent = stars === 3 ? "Champion ! 🏆" : stars === 2 ? "Très bien ! 👏" : stars === 1 ? "Bon effort ! 💪" : "On continue à s'entraîner ! 🌱";
+    var found = total - game.errors.length;
+    $("result-detail").textContent = found + " mot" + (found > 1 ? "s" : "") + " trouvé" + (found > 1 ? "s" : "") + " sur " + total +
+      " · " + game.firstTry + " du premier coup · " + game.score + " point" + (game.score > 1 ? "s" : "");
+    var rev = $("review");
+    rev.innerHTML = "";
+    if (game.errors.length) {
+      rev.appendChild(el("p", "review-title", "Les mots à revoir :"));
+      game.errors.forEach(function (w) { rev.appendChild(answerCard(w)); });
+    }
+    $("btn-retry-errors").hidden = !game.errors.length;
+    show("results");
+    if (stars >= 2) confetti(40);
+  }
+
+  // ---------- Confettis ----------
+  function confetti(n) {
+    var box = $("confetti");
+    var bits = ["🎉", "⭐", "✨", "🎈", "🌟"];
+    for (var i = 0; i < n; i++) {
+      var s = el("span", null, bits[i % bits.length]);
+      s.style.left = Math.random() * 100 + "vw";
+      s.style.animationDelay = Math.random() * 0.5 + "s";
+      s.style.fontSize = (16 + Math.random() * 18) + "px";
+      box.appendChild(s);
+      setTimeout(function (x) { return function () { x.remove(); }; }(s), 2600);
+    }
+  }
+
+  // ---------- Petit message ----------
+  function alertBox(text) {
+    var f = $("tts-warn");
+    var m = document.getElementById("home-msg");
+    if (!m) {
+      m = el("p", "warn");
+      m.id = "home-msg";
+      f.parentNode.insertBefore(m, f);
+    }
+    m.textContent = text;
+    m.hidden = false;
+  }
+
+  // ---------- Espace parents ----------
+  function wordsToText(list) {
+    return list.map(function (w) {
+      var parts = [w.ar];
+      if (w.fr || w.img) parts.push(w.fr || "");
+      if (w.img) parts.push(w.img);
+      return parts.join(" ; ");
+    }).join("\n");
+  }
+
+  function textToWords(text) {
+    var out = [];
+    var seen = {};
+    text.split(/\r?\n/).forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      var parts = line.split(/\s*[;|\t]\s*/);
+      var ar = (parts[0] || "").trim();
+      if (!/[؀-ۿ]/.test(ar)) return;
+      var key = stripHarakat(ar);
+      if (seen[key]) return;
+      seen[key] = true;
+      var w = { ar: ar };
+      if (parts[1] && parts[1].trim()) w.fr = parts[1].trim();
+      if (parts[2] && parts[2].trim()) w.img = parts[2].trim();
+      out.push(w);
+    });
+    return out;
+  }
+
+  function openEditor() {
+    $("words-text").value = wordsToText(words);
+    $("edit-msg").textContent = "";
+    $("opt-harakat").checked = settings.requireHarakat;
+    $("opt-hamza").checked = settings.hamzaTolerant;
+    $("opt-show-harakat").checked = settings.showHarakat;
+    $("opt-count").value = String(settings.count);
+    $("opt-rate").value = String(settings.rate);
+    $("opt-input").value = settings.inputMode === "clavier" ? "clavier" : "main";
+    refreshVoices();
+    show("edit");
+  }
+
+  function saveWords() {
+    var list = textToWords($("words-text").value);
+    if (!list.length) {
+      $("edit-msg").textContent = "⚠️ Aucun mot arabe trouvé. Vérifiez la liste.";
+      return false;
+    }
+    words = list;
+    save(KEY_WORDS, words);
+    $("words-text").value = wordsToText(words);
+    $("edit-msg").textContent = "✅ " + words.length + " mot" + (words.length > 1 ? "s" : "") + " enregistré" + (words.length > 1 ? "s" : "") + ".";
+    return true;
+  }
+
+  function saveSettings() {
+    settings.requireHarakat = $("opt-harakat").checked;
+    settings.hamzaTolerant = $("opt-hamza").checked;
+    settings.showHarakat = $("opt-show-harakat").checked;
+    settings.count = parseInt($("opt-count").value, 10) || 0;
+    settings.rate = parseFloat($("opt-rate").value) || 0.8;
+    settings.voiceURI = $("opt-voice").value;
+    settings.inputMode = $("opt-input").value;
+    save(KEY_SETTINGS, settings);
+  }
+
+  // Lien de partage : la liste est encodée dans l'adresse (#liste=...)
+  function encodeList(list) {
+    var json = JSON.stringify(list);
+    var bytes = new TextEncoder().encode(json);
+    var bin = "";
+    bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decodeList(str) {
+    str = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (str.length % 4) str += "=";
+    var bin = atob(str);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var list = JSON.parse(new TextDecoder().decode(bytes));
+    return Array.isArray(list) ? list.filter(function (w) { return w && typeof w.ar === "string"; }).map(function (w) {
+      var o = { ar: String(w.ar) };
+      if (w.fr) o.fr = String(w.fr);
+      if (w.img) o.img = String(w.img);
+      return o;
+    }) : [];
+  }
+
+  function shareLink() {
+    if (!saveWords()) return;
+    var url = location.href.split("#")[0] + "#liste=" + encodeList(words);
+    var done = function () { $("edit-msg").textContent = "🔗 Lien copié ! Envoyez-le : il ouvrira l'app avec cette liste de mots."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, function () { prompt("Copiez ce lien :", url); });
+    } else {
+      prompt("Copiez ce lien :", url);
+    }
+  }
+
+  function importFromHash() {
+    var m = location.hash.match(/liste=([A-Za-z0-9_-]+)/);
+    if (!m) return;
+    try {
+      var list = decodeList(m[1]);
+      if (list.length && confirm("Charger la liste partagée (" + list.length + " mots) ? Elle remplacera la liste actuelle.")) {
+        words = list;
+        save(KEY_WORDS, words);
+      }
+    } catch (e) { /* lien invalide */ }
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+
+  // ---------- Branchements ----------
+  document.querySelectorAll("[data-mode]").forEach(function (b) {
+    b.onclick = function () {
+      var m = $("home-msg"); if (m) m.hidden = true;
+      // Débloque la synthèse vocale sur iOS (doit partir d'un geste)
+      if (synth) synth.cancel();
+      startGame(b.getAttribute("data-mode"));
+    };
+  });
+  $("btn-home").onclick = function () { if (synth) synth.cancel(); renderHome(); };
+  $("btn-menu").onclick = renderHome;
+  $("btn-replay").onclick = function () { startGame(game.mode); };
+  $("btn-retry-errors").onclick = function () { startGame(game.mode, game.errors.slice()); };
+  $("btn-next").onclick = goNext;
+  $("btn-check").onclick = checkDictee;
+  $("btn-hint").onclick = showHint;
+  $("answer").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (game && game.answered) goNext(); else checkDictee();
+    }
+  });
+  $("answer").addEventListener("input", function () { $("answer").classList.remove("ko"); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && game && game.answered && document.activeElement !== $("answer") &&
+        $("screen-game").classList.contains("active") && document.activeElement.tagName !== "BUTTON") {
+      goNext();
+    }
+  });
+
+  $("btn-edit").onclick = openEditor;
+  $("btn-back").onclick = function () { saveSettings(); renderHome(); };
+  $("btn-save").onclick = function () { saveWords(); saveSettings(); };
+  $("btn-reset").onclick = function () {
+    $("words-text").value = wordsToText(window.DEFAULT_WORDS);
+    $("edit-msg").textContent = "Liste d'exemple chargée. Cliquez sur « Enregistrer » pour la garder.";
+  };
+  $("btn-share").onclick = shareLink;
+  $("btn-test-voice").onclick = function () {
+    saveSettings();
+    var list = textToWords($("words-text").value);
+    speak(list.length ? list[0].ar : "مَرْحَبًا");
+  };
+  ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-voice"].forEach(function (id) {
+    $(id).addEventListener("change", saveSettings);
+  });
+
+  $("tog-main").onclick = function () { setInputMode("main"); };
+  $("tog-clavier").onclick = function () { setInputMode("clavier"); };
+  $("btn-undo").onclick = function () { if (!slate.locked) { slate.strokes.pop(); slateDraw(); } };
+  $("btn-clear").onclick = function () { if (!slate.locked) { slate.strokes = []; slateDraw(); } };
+  $("btn-ghost").onclick = function () { if (!slate.ghost) peek(); slate.ghost = !slate.ghost; $("btn-ghost").classList.toggle("on", slate.ghost); slateDraw(); };
+  $("btn-hint2").onclick = showHint;
+  $("btn-listen2").onclick = function () { speak(current().ar); };
+  $("btn-done").onclick = handDone;
+  $("btn-self-ok").onclick = function () { selfCheck(true); };
+  $("btn-self-ko").onclick = function () { selfCheck(false); };
+
+  initSlate();
+  buildKeyboard();
+  importFromHash();
+  refreshVoices();
+  renderHome();
+})();
