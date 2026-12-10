@@ -99,3 +99,47 @@ en ajoutant `android-app/tts-shim.js` (qui branche la voix d'Android), puis `and
 ajoute la permission micro, l'icône et le numéro de version. Les fichiers du site ne sont pas modifiés.
 La clé de signature `android-app/debug.keystore` est commune à tous les builds, pour que les mises à jour s'installent
 par-dessus l'ancienne version.
+
+### À faire plus tard : mettre la clé de signature dans un secret GitHub
+
+Aujourd'hui, la clé qui signe l'APK (`android-app/debug.keystore`) est dans le dépôt, qui est public.
+Quelqu'un pourrait donc signer une fausse app « Mes mots en arabe » (il faudrait encore vous la faire installer).
+Pour l'éviter, on range la clé dans un **secret GitHub**, que seul le workflow peut lire.
+
+**1. Créer une nouvelle clé** (l'ancienne est déjà visible dans l'historique Git, la cacher ne suffit pas).
+Sur un ordinateur avec Java (ou Android Studio) :
+
+```sh
+keytool -genkeypair -keystore nouvelle.keystore -storepass android -alias androiddebugkey -keypass android \
+  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Mes mots en arabe"
+base64 -w0 nouvelle.keystore > nouvelle.keystore.txt    # sur Mac : base64 -i nouvelle.keystore -o nouvelle.keystore.txt
+```
+
+Gardez `nouvelle.keystore` en lieu sûr (sans elle, impossible de publier des mises à jour installables par-dessus).
+Le mot de passe reste `android` : c'est le fichier, gardé secret, qui protège la signature.
+
+**2. Ajouter le secret sur GitHub** : dépôt → **Settings → Secrets and variables → Actions → New repository secret**.
+Nom : `ANDROID_KEYSTORE_B64`, valeur : tout le contenu de `nouvelle.keystore.txt`.
+
+**3. Changer le workflow** `.github/workflows/android-apk.yml`, étape « Construire l'APK » :
+
+```yaml
+      - name: Construire l'APK
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          echo "$ANDROID_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          cd android
+          ...
+```
+
+(remplace la ligne `cp android-app/debug.keystore ~/.android/debug.keystore`).
+
+**4. Supprimer** `android-app/debug.keystore` du dépôt, et retirer la phrase sur cette clé dans « Pour les curieux ».
+
+**5. Sur la tablette** : comme la signature change, Android refuse la mise à jour par-dessus.
+Il faut **désinstaller l'app une fois**, puis installer la nouvelle version.
+Attention, la désinstallation efface ce qui est rangé dans l'app : liste de mots personnalisée, réglages
+et enregistrements « Ma voix ». Pensez à recopier la liste (bouton « 🔗 Copier un lien de partage ») avant.
+Ensuite, les mises à jour s'installent de nouveau par-dessus, comme avant.
