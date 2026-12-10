@@ -67,6 +67,7 @@
     rebuildKeyboard();
     refreshVoices();
     if ($("screen-home").classList.contains("active")) renderHome();
+    if ($("screen-edit").classList.contains("active")) renderRecList();
   }
 
   // ---------- Thème jour / nuit ----------
@@ -120,6 +121,11 @@
   function refreshVoices() {
     if (!synth) return;
     arVoices = synth.getVoices().filter(function (v) { return /^ar(\b|[-_])/i.test(v.lang); });
+    // Les voix « naturelles » (Edge) ou Google sonnent mieux : on les met en premier
+    arVoices.sort(function (a, b) {
+      var q = function (v) { return /natural|online|neural|google/i.test(v.name) ? 0 : 1; };
+      return q(a) - q(b);
+    });
     var sel = $("opt-voice");
     sel.innerHTML = "";
     var auto = document.createElement("option");
@@ -134,7 +140,7 @@
     });
     sel.value = settings.voiceURI;
     if (sel.value !== settings.voiceURI) sel.value = "";
-    $("tts-warn").hidden = !!arVoices.length || !voicesLoaded;
+    updateTtsWarn();
   }
 
   var voicesLoaded = false;
@@ -144,7 +150,23 @@
     setTimeout(function () { voicesLoaded = true; refreshVoices(); }, 1500);
   }
 
+  function updateTtsWarn() {
+    var allRecorded = words.length && words.every(function (w) { return !!recUrls[recKey(w.ar)]; });
+    $("tts-warn").hidden = !!arVoices.length || !voicesLoaded || allRecorded;
+  }
+
+  var currentAudio = null;
   function speak(text) {
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    // Un enregistrement fait par le parent passe avant la voix de synthèse
+    var url = recUrls[recKey(text)];
+    if (url) {
+      if (synth) synth.cancel();
+      currentAudio = new Audio(url);
+      var p = currentAudio.play();
+      if (p && p.catch) p.catch(function () {});
+      return;
+    }
     if (!synth) return;
     synth.cancel();
     var u = new SpeechSynthesisUtterance(text);
@@ -787,6 +809,134 @@
     m.hidden = false;
   }
 
+  // ---------- Enregistrements de la voix du parent ----------
+  // Stockés dans le navigateur (IndexedDB), sur cet appareil seulement.
+  var recUrls = {};
+  var recDb = null;
+  var recState = null; // { ar, recorder, stream, chunks, timer }
+
+  function recKey(ar) { return String(ar || "").normalize("NFC").trim(); }
+
+  function recOpen() {
+    if (recDb) return Promise.resolve(recDb);
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error("no idb")); return; }
+      var r = indexedDB.open("arabe-enfants", 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("voix"); };
+      r.onsuccess = function () { recDb = r.result; resolve(recDb); };
+      r.onerror = function () { reject(r.error); };
+    });
+  }
+
+  function recStore(mode, fn) {
+    return recOpen().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction("voix", mode);
+        var out = fn(tx.objectStore("voix"));
+        tx.oncomplete = function () { resolve(out); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function recLoadAll() {
+    return recStore("readonly", function (st) {
+      var req = st.openCursor();
+      req.onsuccess = function () {
+        var c = req.result;
+        if (!c) return;
+        if (recUrls[c.key]) URL.revokeObjectURL(recUrls[c.key]);
+        recUrls[c.key] = URL.createObjectURL(c.value);
+        c.continue();
+      };
+    }).catch(function () {}).then(function () { updateTtsWarn(); });
+  }
+
+  function recSave(ar, blob) {
+    var k = recKey(ar);
+    if (recUrls[k]) URL.revokeObjectURL(recUrls[k]);
+    recUrls[k] = URL.createObjectURL(blob);
+    return recStore("readwrite", function (st) { st.put(blob, k); }).catch(function () {
+      $("rec-msg").textContent = t("recNotSaved");
+    });
+  }
+
+  function recDelete(ar) {
+    var k = recKey(ar);
+    if (recUrls[k]) { URL.revokeObjectURL(recUrls[k]); delete recUrls[k]; }
+    return recStore("readwrite", function (st) { st.delete(k); }).catch(function () {});
+  }
+
+  function recStart(ar) {
+    if (recState) { recStop(); return; }
+    $("rec-msg").textContent = "";
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      $("rec-msg").textContent = t("micUnsupported");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var rec = new MediaRecorder(stream);
+      recState = { ar: ar, recorder: rec, stream: stream, chunks: [] };
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) recState.chunks.push(e.data); };
+      rec.onstop = function () {
+        var st = recState;
+        recState = null;
+        clearTimeout(st.timer);
+        st.stream.getTracks().forEach(function (tr) { tr.stop(); });
+        if (st.chunks.length) {
+          var blob = new Blob(st.chunks, { type: rec.mimeType || "audio/webm" });
+          recSave(st.ar, blob).then(function () { renderRecList(); updateTtsWarn(); speak(st.ar); });
+        }
+        renderRecList();
+      };
+      rec.start();
+      recState.timer = setTimeout(recStop, 6000);
+      renderRecList();
+    }).catch(function () {
+      $("rec-msg").textContent = t("micDenied");
+    });
+  }
+
+  function recStop() {
+    if (recState && recState.recorder.state !== "inactive") recState.recorder.stop();
+  }
+
+  function renderRecList() {
+    var box = $("rec-list");
+    box.innerHTML = "";
+    var done = 0;
+    words.forEach(function (w) {
+      var has = !!recUrls[recKey(w.ar)];
+      if (has) done++;
+      var row = el("div", "rec-row" + (has ? " has" : ""));
+      var label = el("div", "rec-word");
+      label.appendChild(arSpan(w.ar, "rec-ar"));
+      if (tr(w)) label.appendChild(el("span", "rec-tr", tr(w)));
+      row.appendChild(label);
+      var isRec = recState && recState.ar === w.ar;
+      var rb = el("button", "btn small " + (isRec ? "recording" : "ghost"), isRec ? t("recStop") : (has ? t("recAgain") : t("recDo")));
+      rb.type = "button";
+      rb.onclick = function () { if (isRec) recStop(); else recStart(w.ar); };
+      row.appendChild(rb);
+      if (has) {
+        var pb = el("button", "btn ghost small", "▶️");
+        pb.type = "button";
+        pb.title = t("recPlay");
+        pb.setAttribute("aria-label", t("recPlay"));
+        pb.onclick = function () { speak(w.ar); };
+        var db = el("button", "btn ghost small", "🗑️");
+        db.type = "button";
+        db.title = t("recDelete");
+        db.setAttribute("aria-label", t("recDelete"));
+        db.onclick = function () { recDelete(w.ar).then(function () { renderRecList(); updateTtsWarn(); }); };
+        row.appendChild(pb);
+        row.appendChild(db);
+      }
+      box.appendChild(row);
+    });
+    $("rec-count").textContent = t("recCount", done, words.length);
+  }
+
   // ---------- Espace parents ----------
   function wordsToText(list) {
     return list.map(function (w) {
@@ -834,6 +984,7 @@
     $("opt-rate").value = String(settings.rate);
     $("opt-input").value = settings.inputMode === "clavier" ? "clavier" : "main";
     refreshVoices();
+    renderRecList();
     show("edit");
   }
 
@@ -847,6 +998,7 @@
     save(KEY_WORDS, words);
     $("words-text").value = wordsToText(words);
     $("edit-msg").textContent = t("saved", words.length);
+    renderRecList();
     return true;
   }
 
@@ -940,7 +1092,7 @@
   });
 
   $("btn-edit").onclick = openEditor;
-  $("btn-back").onclick = function () { saveSettings(); renderHome(); };
+  $("btn-back").onclick = function () { recStop(); saveSettings(); renderHome(); };
   $("btn-save").onclick = function () { saveWords(); saveSettings(); };
   $("btn-reset").onclick = function () {
     $("words-text").value = wordsToText(window.DEFAULT_WORDS);
@@ -973,6 +1125,7 @@
   $("btn-theme").onclick = toggleTheme;
 
   applyLang();
+  recLoadAll();
   initSlate();
   buildKeyboard();
   importFromHash();
