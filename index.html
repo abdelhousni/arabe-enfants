@@ -143,7 +143,7 @@
     <section id="screen-edit" class="screen">
       <h2 data-i18n="editTitle">✏️ La liste de mots</h2>
       <p class="help" data-i18n-html="editHelp"></p>
-      <textarea id="words-text" dir="auto" rows="12" spellcheck="false"></textarea>
+      <textarea id="words-text" dir="ltr" rows="12" spellcheck="false"></textarea>
       <p class="edit-msg" id="edit-msg"></p>
       <div class="actions wrap">
         <button class="btn primary" id="btn-save" data-i18n="save">💾 Enregistrer</button>
@@ -151,6 +151,12 @@
         <button class="btn ghost" id="btn-share" data-i18n="share">🔗 Copier un lien de partage</button>
         <button class="btn ghost" id="btn-reset" data-i18n="reset">↩️ Liste d'exemple</button>
       </div>
+
+      <h2 data-i18n="recTitle">🎙️ Ma voix</h2>
+      <p class="help" data-i18n="recHelp"></p>
+      <p class="rec-count" id="rec-count"></p>
+      <div class="rec-list" id="rec-list"></div>
+      <p class="edit-msg" id="rec-msg"></p>
 
       <h2 data-i18n="settingsTitle">⚙️ Réglages</h2>
       <div class="settings">

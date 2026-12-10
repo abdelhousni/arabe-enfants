@@ -53,9 +53,23 @@ La liste par défaut est dans [`words.js`](words.js).
 
 ## Voix arabe
 
-La dictée utilise la synthèse vocale du navigateur (langue `ar`). Elle marche directement dans Chrome / Edge
-et sur Android, iPhone et iPad. Si l'application signale qu'aucune voix arabe n'est trouvée, installez une voix
-arabe dans les réglages de synthèse vocale de l'appareil.
+La dictée utilise la synthèse vocale de l'appareil (langue `ar`). Si l'application signale qu'aucune voix arabe
+n'est trouvée :
+
+- **Windows** : ouvrir l'app dans **Microsoft Edge**, qui fournit des voix arabes « naturelles » (connexion
+  internet nécessaire). Chrome sur Windows n'a pas de voix arabe. Autre possibilité : Paramètres Windows ›
+  Heure et langue › Voix › Ajouter des voix › Arabe.
+- **Android** : Paramètres › Accessibilité › Synthèse vocale (Text-to-speech) › choisir le moteur **Google**
+  › Installer les données vocales › **Arabe**. Sur les Samsung, remplacer le moteur Samsung par celui de Google.
+- **iPhone / iPad** : la voix arabe est incluse.
+
+### 🎙️ Ma voix (enregistrements)
+
+Dans **Mes mots**, la section **Ma voix** permet au parent de s'enregistrer en lisant chaque mot.
+L'enregistrement est joué à la place de la synthèse vocale : il marche sans voix arabe installée et donne
+la bonne prononciation avec toutes les voyelles (la synthèse lit souvent mal les terminaisons comme ـٌ).
+Les enregistrements restent dans le navigateur de l'appareil (IndexedDB) : il faut les faire sur l'appareil
+de l'enfant. Le micro doit être autorisé, ce qui demande une adresse en `https` (GitHub Pages convient).
 
 ## Lancer l'application
 
