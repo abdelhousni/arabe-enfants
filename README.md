@@ -22,6 +22,21 @@ en pointillés pour repasser dessus. Le bouton **⌨️ Clavier** passe au clavi
 
 À la fin : étoiles, score et liste des mots à revoir (bouton « Revoir mes erreurs »).
 
+## 📈 Suivi des progrès et révision des mots ratés
+
+Chaque mot est une petite plante qui grandit : 🌱 → 🌿 → 🪴 → 🌳 (acquis). C'est la méthode des boîtes de Leitner
+(répétition espacée) :
+
+- Écrit juste **du premier coup** en dictée ou dans « J'écris 3 fois », un mot monte d'un niveau, au plus une fois
+  par jour, et revient après 1, 2, 4 puis 7 jours. Après 4 jours réussis, il est **acquis** 🌳.
+- Un mot **raté** redescend au premier niveau, revient une fois à la fin de la partie, puis dès la partie suivante.
+- Réussi **avec de l'aide** (2e essai, « Voir le mot »), il descend d'un niveau.
+- Les quiz à choix sont plus faciles : ils ne rendent pas un mot acquis, mais un échec le fait redescendre.
+
+Chaque partie commence par les mots à revoir, puis les nouveaux. L'accueil affiche **« 🔁 N mots à revoir aujourd'hui »**
+avec un bouton **Réviser**, et l'écran **📈 Mes progrès** montre chaque mot, son niveau, sa prochaine révision et
+son taux de réussite. Les progrès restent dans le navigateur de l'appareil (`localStorage`), comme la liste de mots.
+
 ## Langue et thème
 
 En haut de l'écran : **FR / NL** change la langue de l'interface (français ou néerlandais), et le bouton
