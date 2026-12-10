@@ -180,15 +180,21 @@
     $("choices").hidden = isDictee;
 
     if (game.mode === "recopie") {
-      var mw = el("div", "prompt-ar-wrap");
-      mw.appendChild(arSpan(w.ar, "prompt-ar model"));
-      var mb = el("button", "speak-btn small", "🔊");
+      game.peeked = false;
+      var mb = el("button", "speak-btn", "🔊");
       mb.setAttribute("aria-label", "Écouter le mot");
       mb.onclick = function () { speak(w.ar); };
-      mw.appendChild(mb);
-      prompt.appendChild(mw);
+      prompt.appendChild(mb);
       if (w.fr || w.img) prompt.appendChild(el("p", "prompt-fr small", (w.img ? w.img + " " : "") + (w.fr || "")));
-      prompt.appendChild(el("p", "prompt-help", "Recopie le mot " + COPIES + " fois, avec les voyelles"));
+      prompt.appendChild(el("p", "prompt-help", "Écoute et écris le mot " + COPIES + " fois, avec les voyelles"));
+      var model = arSpan(w.ar, "prompt-ar model");
+      model.id = "model-word";
+      model.hidden = true;
+      prompt.appendChild(model);
+      var pk = el("button", "link-btn", "👀 Voir le mot (aide)");
+      pk.id = "btn-peek";
+      pk.onclick = peek;
+      prompt.appendChild(pk);
       var slots = el("div", "slots");
       slots.id = "slots";
       for (var i = 0; i < COPIES; i++) slots.appendChild(el("span", "slot", "✏️"));
@@ -346,6 +352,20 @@
   // ----- Dictée -----
   var COPIES = 3;
 
+  // Écrire 3 fois : le mot est caché, l'enfant peut le voir en aide (compté comme une erreur)
+  function peek() {
+    if (!game || game.mode !== "recopie" || game.answered) return;
+    if (!game.peeked) { game.peeked = true; game.attempt++; }
+    $("model-word").hidden = false;
+    $("btn-peek").hidden = true;
+  }
+  function hideModel() {
+    if (!$("model-word")) return;
+    $("model-word").hidden = true;
+    $("btn-peek").hidden = false;
+    if (slate.ghost) { slate.ghost = false; $("btn-ghost").classList.remove("on"); }
+  }
+
   function checkCopy(input, w, given) {
     var strict = { requireHarakat: true, hamzaTolerant: false };
     if (normalize(given, strict) === normalize(w.ar, strict)) {
@@ -353,6 +373,7 @@
       slot.textContent = "✅";
       slot.classList.add("done");
       game.copies++;
+      hideModel();
       input.value = "";
       input.classList.remove("ko");
       if (game.copies >= COPIES) {
@@ -365,7 +386,7 @@
     } else {
       game.attempt++;
       input.classList.add("ko");
-      var msg = "Regarde bien le modèle et corrige 👀";
+      var msg = "Écoute bien et corrige 👂";
       if (stripHarakat(normalize(given, strict)) === stripHarakat(normalize(w.ar, strict))) {
         msg = "Les lettres sont bonnes ! Vérifie les voyelles (harakat) 👀";
       }
@@ -628,6 +649,7 @@
         slot.textContent = "✅";
         slot.classList.add("done");
         game.copies++;
+        hideModel();
         if (game.copies >= COPIES) {
           if (game.attempt > 0) game.errors.push(w);
           success();
@@ -637,7 +659,7 @@
         confetti(4);
       } else {
         game.attempt++;
-        feedback("ko", "Pas grave ! Regarde bien le modèle et réessaie 💪");
+        feedback("ko", "Pas grave ! Écoute bien et réessaie 💪");
       }
       slateReset();
     } else {
@@ -860,7 +882,7 @@
   $("tog-clavier").onclick = function () { setInputMode("clavier"); };
   $("btn-undo").onclick = function () { if (!slate.locked) { slate.strokes.pop(); slateDraw(); } };
   $("btn-clear").onclick = function () { if (!slate.locked) { slate.strokes = []; slateDraw(); } };
-  $("btn-ghost").onclick = function () { slate.ghost = !slate.ghost; $("btn-ghost").classList.toggle("on", slate.ghost); slateDraw(); };
+  $("btn-ghost").onclick = function () { if (!slate.ghost) peek(); slate.ghost = !slate.ghost; $("btn-ghost").classList.toggle("on", slate.ghost); slateDraw(); };
   $("btn-hint2").onclick = showHint;
   $("btn-listen2").onclick = function () { speak(current().ar); };
   $("btn-done").onclick = handDone;

@@ -1,13 +1,13 @@
 # Mes mots en arabe – quiz et dictée
 
 Petite application web pour aider les enfants à apprendre une liste de mots arabes
-(dictée, recopie et quiz). Elle tient en quelques fichiers statiques, sans serveur ni installation.
+(dictée, écriture répétée et quiz). Elle tient en quelques fichiers statiques, sans serveur ni installation.
 
 ## Les jeux
 
 | Jeu | Ce que fait l'enfant |
 | --- | --- |
-| 👀✍️ **Je recopie** | Il voit le mot modèle (avec ses voyelles), l'entend, et le recopie 3 fois avec le clavier arabe, comme sur la fiche. |
+| 🎧✍️ **J'écris 3 fois** | Il entend le mot sans le voir et l'écrit 3 fois, comme sur la fiche. Le mot n'apparaît qu'à la vérification (ou avec le bouton d'aide « Voir le mot », compté comme une erreur). |
 | 🎧✍️ **Dictée** | Il entend le mot (voix arabe du navigateur) et l'écrit. 2 essais, un indice possible. |
 | 🎧👆 **Écoute et choisis** | Il entend le mot et choisit parmi 4 mots arabes. |
 | 🖼️👆 **Quel est le mot ?** | Il voit l'image et la traduction, et choisit le mot arabe. |
@@ -15,9 +15,9 @@ Petite application web pour aider les enfants à apprendre une liste de mots ara
 
 ### Écrire à la main ✍️ ou au clavier ⌨️
 
-Pour la recopie et la dictée, l'enfant écrit par défaut **à la main sur une ardoise** (doigt, stylet ou souris).
+Pour « J'écris 3 fois » et la dictée, l'enfant écrit par défaut **à la main sur une ardoise** (doigt, stylet ou souris).
 Quand il a fini, l'app affiche le modèle à côté de son écriture et il indique lui-même (ou avec un parent)
-si c'est pareil, lettres et voyelles comprises. Pour la recopie, le bouton **👻 Pointillés** affiche le mot
+si c'est pareil, lettres et voyelles comprises. Pour « J'écris 3 fois », le bouton **👻 Pointillés** (une aide) affiche le mot
 en pointillés pour repasser dessus. Le bouton **⌨️ Clavier** passe au clavier arabe à l'écran, avec correction automatique.
 
 À la fin : étoiles, score et liste des mots à revoir (bouton « Revoir mes erreurs »).
@@ -39,7 +39,7 @@ La liste par défaut est dans [`words.js`](words.js).
 
 ### Réglages
 
-- **Exiger les voyelles (harakat)** pour la dictée (activé par défaut) ; la recopie les exige toujours.
+- **Exiger les voyelles (harakat)** pour la dictée (activé par défaut) ; « J'écris 3 fois » les exige toujours.
 - Accepter ا pour أ / إ / آ et ه pour ة (pour les plus jeunes).
 - Afficher ou non les voyelles dans les quiz, nombre de questions, vitesse et choix de la voix.
 
