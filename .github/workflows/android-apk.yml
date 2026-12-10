@@ -34,8 +34,6 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
-
       - name: Préparer le projet Android
         run: |
           npm ci
