@@ -66,6 +66,18 @@ La liste par défaut est dans [`words.js`](words.js).
 - Accepter ا pour أ / إ / آ et ه pour ة (pour les plus jeunes).
 - Afficher ou non les voyelles dans les quiz, nombre de questions, vitesse et choix de la voix.
 
+## Fiche à imprimer 🖨️
+
+Lien **🖨️ Fiche à imprimer** sur l'accueil (page [`fiche.html`](fiche.html)). Elle fabrique une feuille A4, sur le modèle
+de la fiche faite à la main, à partir de la liste de mots : pour chaque mot, le modèle en noir, puis le mot à repasser
+(pointillés, gris clair ou contour), puis des cases vides pour l'écrire, sur fond quadrillé. On peut choisir les mots,
+le nombre de mots par ligne (2 à 4), le nombre de lignes vides et afficher ou non l'image et la traduction.
+Le bouton **🖨️ Imprimer** ouvre la fenêtre d'impression du navigateur (choisir A4, ou « Enregistrer en PDF »).
+
+Dans l'application Android, la WebView ne sait pas imprimer : le bouton devient
+**🌐 Ouvrir dans le navigateur pour imprimer**, qui ouvre la même fiche, avec les mots choisis, sur le site
+(il faut donc internet), d'où on peut imprimer ou enregistrer en PDF.
+
 ## Voix arabe
 
 La dictée utilise la synthèse vocale de l'appareil (langue `ar`). Si l'application signale qu'aucune voix arabe
@@ -128,3 +140,38 @@ en ajoutant `android-app/tts-shim.js` (qui branche la voix d'Android), puis `and
 ajoute la permission micro, l'icône et le numéro de version. Les fichiers du site ne sont pas modifiés.
 La clé de signature `android-app/debug.keystore` est commune à tous les builds, pour que les mises à jour s'installent
 par-dessus l'ancienne version.
+
+### À faire plus tard : sortir la clé de signature du dépôt 🔐
+
+Aujourd'hui `android-app/debug.keystore` est dans le dépôt, qui est public : n'importe qui pourrait signer une app
+qui se ferait passer pour celle-ci et s'installerait par-dessus. Pour la mettre dans un **secret GitHub** :
+
+1. **Choisir la clé.**
+   - *Garder la clé actuelle* (le plus simple, aucune réinstallation) : elle reste lisible dans l'historique Git,
+     donc la protection est partielle.
+   - *Créer une nouvelle clé* (vraiment sûr) : il faudra **désinstaller puis réinstaller l'app une seule fois**
+     sur la tablette (la liste de mots et les enregistrements « Ma voix » seront perdus : copier d'abord la liste
+     avec 🔗 « Copier un lien de partage »). Commande (Java installé), mêmes nom et mots de passe que la clé de debug :
+     ```
+     keytool -genkeypair -v -keystore nouvelle.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+     ```
+2. **Encoder la clé en texte** (base64) :
+   - Linux : `base64 -w0 android-app/debug.keystore > cle.txt`
+   - macOS : `base64 -i android-app/debug.keystore -o cle.txt`
+   - Windows (PowerShell) : `[Convert]::ToBase64String([IO.File]::ReadAllBytes("android-app\debug.keystore")) > cle.txt`
+3. **Créer le secret** : sur GitHub, *Settings → Secrets and variables → Actions → New repository secret*,
+   nom `ANDROID_KEYSTORE_BASE64`, valeur : le contenu de `cle.txt`. Puis supprimer `cle.txt`.
+4. **Changer le workflow** [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml), étape
+   « Construire l'APK » : remplacer la ligne `cp android-app/debug.keystore ~/.android/debug.keystore` par
+   ```yaml
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+   ```
+   et ajouter à cette étape :
+   ```yaml
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+   ```
+5. **Retirer la clé du dépôt** : `git rm android-app/debug.keystore`, puis commit.
+
+Remarque : les secrets ne sont pas transmis aux builds des pull requests venant d'un fork ; pour les pull requests
+du dépôt lui-même, tout continue de marcher.
