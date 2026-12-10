@@ -13,6 +13,13 @@ Petite application web pour aider les enfants à apprendre une liste de mots ara
 | 🖼️👆 **Quel est le mot ?** | Il voit l'image et la traduction, et choisit le mot arabe. |
 | 📖👆 **Que veut dire… ?** | Il lit le mot arabe et choisit sa traduction. |
 
+### Écrire à la main ✍️ ou au clavier ⌨️
+
+Pour la recopie et la dictée, l'enfant écrit par défaut **à la main sur une ardoise** (doigt, stylet ou souris).
+Quand il a fini, l'app affiche le modèle à côté de son écriture et il indique lui-même (ou avec un parent)
+si c'est pareil, lettres et voyelles comprises. Pour la recopie, le bouton **👻 Pointillés** affiche le mot
+en pointillés pour repasser dessus. Le bouton **⌨️ Clavier** passe au clavier arabe à l'écran, avec correction automatique.
+
 À la fin : étoiles, score et liste des mots à revoir (bouton « Revoir mes erreurs »).
 
 ## La liste de mots (espace parents)

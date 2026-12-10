@@ -11,7 +11,8 @@
     showHarakat: true,
     count: 0,
     rate: 0.8,
-    voiceURI: ""
+    voiceURI: "",
+    inputMode: "main"
   };
 
   function load(key, fallback) {
@@ -216,13 +217,18 @@
     }
 
     if (isDictee) {
+      applyInputMode();
+      slateReset();
+      $("btn-ghost").hidden = game.mode !== "recopie";
+      $("btn-hint2").hidden = game.mode === "recopie";
+      $("btn-listen2").hidden = game.mode === "recopie";
       var input = $("answer");
       input.value = "";
       input.classList.remove("ok", "ko");
       $("btn-check").disabled = false;
       $("btn-hint").disabled = false;
       $("btn-hint").hidden = game.mode === "recopie";
-      if (!matchMedia("(pointer: coarse)").matches) input.focus();
+      if (settings.inputMode === "clavier" && !matchMedia("(pointer: coarse)").matches) input.focus();
     } else {
       renderChoices(w);
     }
@@ -322,6 +328,9 @@
   }
 
   function endQuestion() {
+    slate.locked = true;
+    $("hand-tools").hidden = true;
+    $("compare").hidden = true;
     $("btn-check").disabled = true;
     $("btn-hint").disabled = true;
     $("next-zone").hidden = false;
@@ -476,6 +485,166 @@
     try { input.setSelectionRange(s, s); } catch (x) {}
   }
 
+  // ----- Ardoise (écriture à la main) -----
+  var slate = { strokes: [], cur: null, locked: false, ghost: false, w: 0, h: 0 };
+
+  function applyInputMode() {
+    var main = settings.inputMode !== "clavier";
+    $("hand-zone").hidden = !main;
+    $("kb-zone").hidden = main;
+    $("tog-main").classList.toggle("on", main);
+    $("tog-clavier").classList.toggle("on", !main);
+    if (main) slateResize();
+  }
+
+  function setInputMode(mode) {
+    settings.inputMode = mode;
+    save(KEY_SETTINGS, settings);
+    applyInputMode();
+  }
+
+  function slateReset() {
+    slate.strokes = [];
+    slate.cur = null;
+    slate.locked = false;
+    $("hand-tools").hidden = false;
+    $("compare").hidden = true;
+    $("btn-ghost").classList.toggle("on", slate.ghost);
+    slateDraw();
+  }
+
+  function slateResize() {
+    var c = $("slate");
+    var r = c.getBoundingClientRect();
+    if (!r.width) return;
+    var dpr = window.devicePixelRatio || 1;
+    slate.w = r.width; slate.h = r.height;
+    c.width = Math.round(r.width * dpr);
+    c.height = Math.round(r.height * dpr);
+    c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+    slateDraw();
+  }
+
+  function slateDraw() {
+    var c = $("slate");
+    var ctx = c.getContext("2d");
+    var W = slate.w, H = slate.h;
+    if (!W) return;
+    ctx.clearRect(0, 0, W, H);
+    // lignes de cahier
+    ctx.strokeStyle = "#cfe3f7";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    [0.3, 0.62].forEach(function (y) {
+      ctx.beginPath(); ctx.moveTo(10, H * y); ctx.lineTo(W - 10, H * y); ctx.stroke();
+    });
+    // modèle en pointillés (recopie)
+    if (slate.ghost && game && game.mode === "recopie") {
+      var size = Math.min(H * 0.42, W / Math.max(2.5, Array.from(stripHarakat(current().ar)).length * 0.62));
+      ctx.font = "700 " + size + "px 'Noto Naskh Arabic', 'Amiri', serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.direction = "rtl";
+      ctx.setLineDash([3, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#b9b2a8";
+      ctx.fillStyle = "rgba(0,0,0,0.05)";
+      ctx.fillText(current().ar, W / 2, H * 0.62);
+      ctx.strokeText(current().ar, W / 2, H * 0.62);
+      ctx.setLineDash([]);
+    }
+    // traits de l'enfant
+    ctx.strokeStyle = "#2d2a32";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    slate.strokes.concat(slate.cur ? [slate.cur] : []).forEach(function (st) {
+      if (!st.length) return;
+      ctx.lineWidth = st.width;
+      ctx.beginPath();
+      ctx.moveTo(st[0][0], st[0][1]);
+      if (st.length === 1) ctx.lineTo(st[0][0] + 0.1, st[0][1] + 0.1);
+      for (var i = 1; i < st.length; i++) ctx.lineTo(st[i][0], st[i][1]);
+      ctx.stroke();
+    });
+  }
+
+  function slatePoint(e) {
+    var r = $("slate").getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+
+  function initSlate() {
+    var c = $("slate");
+    c.addEventListener("pointerdown", function (e) {
+      if (slate.locked || !game || game.answered) return;
+      e.preventDefault();
+      try { c.setPointerCapture(e.pointerId); } catch (x) {}
+      slate.cur = [slatePoint(e)];
+      slate.cur.width = Math.max(4, Math.min(8, slate.h / 32));
+      slateDraw();
+    });
+    c.addEventListener("pointermove", function (e) {
+      if (!slate.cur) return;
+      e.preventDefault();
+      var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      (evs.length ? evs : [e]).forEach(function (ev) { slate.cur.push(slatePoint(ev)); });
+      slateDraw();
+    });
+    function end() {
+      if (!slate.cur) return;
+      slate.strokes.push(slate.cur);
+      slate.cur = null;
+      slateDraw();
+    }
+    c.addEventListener("pointerup", end);
+    c.addEventListener("pointercancel", end);
+    if (window.ResizeObserver) new ResizeObserver(slateResize).observe(c);
+    window.addEventListener("resize", slateResize);
+  }
+
+  function handDone() {
+    if (!game || game.answered || slate.locked) return;
+    if (!slate.strokes.length) {
+      feedback("info", "Écris le mot sur l'ardoise avec ton doigt ✍️");
+      return;
+    }
+    slate.locked = true;
+    $("feedback").hidden = true;
+    $("hand-tools").hidden = true;
+    var m = $("compare-model");
+    m.innerHTML = "";
+    m.appendChild(arSpan(current().ar, "compare-ar"));
+    $("compare").hidden = false;
+    if (game.mode === "dictee") speak(current().ar);
+    $("compare").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function selfCheck(ok) {
+    var w = current();
+    $("compare").hidden = true;
+    if (game.mode === "recopie") {
+      if (ok) {
+        var slot = $("slots").children[game.copies];
+        slot.textContent = "✅";
+        slot.classList.add("done");
+        game.copies++;
+        if (game.copies >= COPIES) {
+          if (game.attempt > 0) game.errors.push(w);
+          success();
+          return;
+        }
+        feedback("ok", "Bien ! Encore " + (COPIES - game.copies) + " fois ✍️");
+        confetti(4);
+      } else {
+        game.attempt++;
+        feedback("ko", "Pas grave ! Regarde bien le modèle et réessaie 💪");
+      }
+      slateReset();
+    } else {
+      if (ok) success(); else { game.attempt = 2; failure(w); }
+    }
+  }
+
   // ----- Résultats -----
   function finish() {
     $("progress-bar").style.width = "100%";
@@ -564,6 +733,7 @@
     $("opt-show-harakat").checked = settings.showHarakat;
     $("opt-count").value = String(settings.count);
     $("opt-rate").value = String(settings.rate);
+    $("opt-input").value = settings.inputMode === "clavier" ? "clavier" : "main";
     refreshVoices();
     show("edit");
   }
@@ -588,6 +758,7 @@
     settings.count = parseInt($("opt-count").value, 10) || 0;
     settings.rate = parseFloat($("opt-rate").value) || 0.8;
     settings.voiceURI = $("opt-voice").value;
+    settings.inputMode = $("opt-input").value;
     save(KEY_SETTINGS, settings);
   }
 
@@ -681,10 +852,22 @@
     var list = textToWords($("words-text").value);
     speak(list.length ? list[0].ar : "مَرْحَبًا");
   };
-  ["opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-voice"].forEach(function (id) {
+  ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-voice"].forEach(function (id) {
     $(id).addEventListener("change", saveSettings);
   });
 
+  $("tog-main").onclick = function () { setInputMode("main"); };
+  $("tog-clavier").onclick = function () { setInputMode("clavier"); };
+  $("btn-undo").onclick = function () { if (!slate.locked) { slate.strokes.pop(); slateDraw(); } };
+  $("btn-clear").onclick = function () { if (!slate.locked) { slate.strokes = []; slateDraw(); } };
+  $("btn-ghost").onclick = function () { slate.ghost = !slate.ghost; $("btn-ghost").classList.toggle("on", slate.ghost); slateDraw(); };
+  $("btn-hint2").onclick = showHint;
+  $("btn-listen2").onclick = function () { speak(current().ar); };
+  $("btn-done").onclick = handDone;
+  $("btn-self-ok").onclick = function () { selfCheck(true); };
+  $("btn-self-ko").onclick = function () { selfCheck(false); };
+
+  initSlate();
   buildKeyboard();
   importFromHash();
   refreshVoices();

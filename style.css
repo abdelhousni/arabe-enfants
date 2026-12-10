@@ -215,3 +215,24 @@ textarea {
   .choice-ar { font-size: 1.9rem; }
   .btn { font-size: 1.05rem; padding: 10px 16px; }
 }
+
+/* Choix clavier / main */
+.input-toggle { display: flex; justify-content: center; gap: 8px; margin: 14px 0 8px; }
+.tog {
+  font-size: 1rem; padding: 8px 16px; border-radius: 999px; border: 2px solid #e7ddd0; background: #fff; color: var(--ink);
+  min-height: 44px;
+}
+.tog.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* Ardoise */
+.slate-wrap { background: #fff; border-radius: 18px; border: 3px solid #e7ddd0; overflow: hidden; }
+.slate { display: block; width: 100%; height: clamp(200px, 34vh, 300px); touch-action: none; cursor: crosshair; }
+.hand-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.btn.small { font-size: 1rem; padding: 8px 12px; min-height: 44px; }
+.btn.ghost.on { background: #fff1c7; }
+.compare { background: #fff; border-radius: 18px; padding: 12px; margin-top: 12px; text-align: center; border: 3px solid var(--info); }
+.compare-title, .compare-q { margin: 4px 0; font-size: 1.15rem; }
+.compare-ar { font-size: 3.4rem; line-height: 1.7; }
+.ok-btn { background: var(--ok); color: #fff; }
+.ko-btn { background: var(--ko); color: #fff; }
+[hidden] { display: none !important; }

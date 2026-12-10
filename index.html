@@ -66,14 +66,46 @@
 
       <!-- Dictée -->
       <div id="dictee-zone" hidden>
-        <div class="answer-wrap">
-          <input id="answer" class="answer" dir="rtl" lang="ar" inputmode="none" autocomplete="off"
-                 autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Ta réponse">
+        <div class="input-toggle" role="group" aria-label="Façon d'écrire">
+          <button type="button" class="tog" id="tog-main">✍️ À la main</button>
+          <button type="button" class="tog" id="tog-clavier">⌨️ Clavier</button>
         </div>
-        <div class="keyboard" id="keyboard" dir="rtl"></div>
-        <div class="actions">
-          <button class="btn ghost" id="btn-hint">💡 Indice</button>
-          <button class="btn primary" id="btn-check">✅ Vérifier</button>
+
+        <!-- Écriture manuscrite -->
+        <div id="hand-zone">
+          <div class="slate-wrap">
+            <canvas id="slate" class="slate" aria-label="Ardoise : écris le mot ici"></canvas>
+          </div>
+          <div class="hand-tools" id="hand-tools">
+            <button type="button" class="btn ghost small" id="btn-undo">↩️ Annuler</button>
+            <button type="button" class="btn ghost small" id="btn-clear">🗑️ Effacer</button>
+            <button type="button" class="btn ghost small" id="btn-ghost">👻 Pointillés</button>
+            <button type="button" class="btn ghost small" id="btn-hint2">💡 Indice</button>
+            <button type="button" class="btn ghost small" id="btn-listen2">🔊 Réécouter</button>
+            <button type="button" class="btn primary" id="btn-done">✅ J'ai fini</button>
+          </div>
+          <div class="compare" id="compare" hidden>
+            <p class="compare-title">Compare avec le modèle :</p>
+            <div class="compare-model" id="compare-model"></div>
+            <p class="compare-q">C'est pareil ? (lettres et voyelles)</p>
+            <div class="actions">
+              <button type="button" class="btn ko-btn" id="btn-self-ko">❌ Pas pareil</button>
+              <button type="button" class="btn ok-btn" id="btn-self-ok">✅ C'est pareil</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clavier -->
+        <div id="kb-zone">
+          <div class="answer-wrap">
+            <input id="answer" class="answer" dir="rtl" lang="ar" inputmode="none" autocomplete="off"
+                   autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Ta réponse">
+          </div>
+          <div class="keyboard" id="keyboard" dir="rtl"></div>
+          <div class="actions">
+            <button class="btn ghost" id="btn-hint">💡 Indice</button>
+            <button class="btn primary" id="btn-check">✅ Vérifier</button>
+          </div>
         </div>
       </div>
 
@@ -119,6 +151,12 @@
 
       <h2>⚙️ Réglages</h2>
       <div class="settings">
+        <label>Façon d'écrire (recopie et dictée)
+          <select id="opt-input">
+            <option value="main">✍️ À la main (ardoise)</option>
+            <option value="clavier">⌨️ Clavier arabe</option>
+          </select>
+        </label>
         <label><input type="checkbox" id="opt-harakat" checked> Dictée : exiger les voyelles (harakat)</label>
         <label><input type="checkbox" id="opt-hamza"> Dictée : accepter ا à la place de أ / إ / آ et ه à la place de ة</label>
         <label><input type="checkbox" id="opt-show-harakat" checked> Afficher les voyelles dans les quiz</label>
