@@ -67,6 +67,8 @@
     rebuildKeyboard();
     refreshVoices();
     if ($("screen-home").classList.contains("active")) renderHome();
+    if ($("screen-edit").classList.contains("active")) renderRecList();
+    if ($("screen-progress").classList.contains("active")) renderProgress();
   }
 
   // ---------- Thème jour / nuit ----------
@@ -120,6 +122,11 @@
   function refreshVoices() {
     if (!synth) return;
     arVoices = synth.getVoices().filter(function (v) { return /^ar(\b|[-_])/i.test(v.lang); });
+    // Les voix « naturelles » (Edge) ou Google sonnent mieux : on les met en premier
+    arVoices.sort(function (a, b) {
+      var q = function (v) { return /natural|online|neural|google/i.test(v.name) ? 0 : 1; };
+      return q(a) - q(b);
+    });
     var sel = $("opt-voice");
     sel.innerHTML = "";
     var auto = document.createElement("option");
@@ -134,7 +141,7 @@
     });
     sel.value = settings.voiceURI;
     if (sel.value !== settings.voiceURI) sel.value = "";
-    $("tts-warn").hidden = !!arVoices.length || !voicesLoaded;
+    updateTtsWarn();
   }
 
   var voicesLoaded = false;
@@ -144,7 +151,23 @@
     setTimeout(function () { voicesLoaded = true; refreshVoices(); }, 1500);
   }
 
+  function updateTtsWarn() {
+    var allRecorded = words.length && words.every(function (w) { return !!recUrls[recKey(w.ar)]; });
+    $("tts-warn").hidden = !!arVoices.length || !voicesLoaded || allRecorded;
+  }
+
+  var currentAudio = null;
   function speak(text) {
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    // Un enregistrement fait par le parent passe avant la voix de synthèse
+    var url = recUrls[recKey(text)];
+    if (url) {
+      if (synth) synth.cancel();
+      currentAudio = new Audio(url);
+      var p = currentAudio.play();
+      if (p && p.catch) p.catch(function () {});
+      return;
+    }
     if (!synth) return;
     synth.cancel();
     var u = new SpeechSynthesisUtterance(text);
@@ -187,6 +210,9 @@
   // ---------- Accueil ----------
   function renderHome() {
     $("word-count").textContent = t("wordCount", words.length);
+    var due = Progress.dueWords(words).length;
+    $("review-banner").hidden = !due;
+    $("review-banner-text").textContent = t("reviewBanner", due);
     show("home");
   }
 
@@ -207,7 +233,8 @@
       alertBox(MODES[mode].min === 1 ? t("needOneWord") : t("needTwoWords"));
       return;
     }
-    var list = shuffle(eligible);
+    // Les mots à revoir passent en premier (révision espacée), puis les nouveaux, puis les autres
+    var list = pool ? shuffle(eligible) : Progress.order(eligible);
     var n = settings.count && !pool ? Math.min(settings.count, list.length) : list.length;
     game = {
       mode: mode,
@@ -217,6 +244,8 @@
       score: 0,
       firstTry: 0,
       errors: [],
+      requeued: {},
+      grown: [],
       attempt: 0,
       answered: false
     };
@@ -377,9 +406,17 @@
     return c;
   }
 
+  function isWriting(mode) { return mode === "dictee" || mode === "recopie"; }
+
+  function track(w, outcome) {
+    var r = Progress.record(w.ar, outcome, isWriting(game.mode));
+    if (r.mastered && game.grown.indexOf(w) < 0) game.grown.push(w);
+  }
+
   function success() {
     var w = current();
     game.answered = true;
+    track(w, game.attempt === 0 ? "perfect" : "help");
     var pts = game.attempt === 0 ? 2 : 1;
     if (game.attempt === 0) game.firstTry++;
     game.score += pts;
@@ -393,8 +430,18 @@
 
   function failure(w) {
     game.answered = true;
-    game.errors.push(w);
-    feedback("ko", t("notBad"), answerCard(w));
+    if (game.errors.indexOf(w) < 0) game.errors.push(w);
+    track(w, "fail");
+    var box = el("div");
+    box.appendChild(answerCard(w));
+    // Un mot raté revient une fois à la fin de la partie
+    var k = recKey(w.ar);
+    if (!game.requeued[k]) {
+      game.requeued[k] = true;
+      game.items.push(w);
+      box.appendChild(el("p", "again-later", t("againLater")));
+    }
+    feedback("ko", t("notBad"), box);
     speak(w.ar);
     endQuestion();
   }
@@ -443,7 +490,7 @@
       input.value = "";
       input.classList.remove("ko");
       if (game.copies >= COPIES) {
-        if (game.attempt > 0) game.errors.push(w);
+        if (game.attempt > 0 && game.errors.indexOf(w) < 0) game.errors.push(w);
         success();
       } else {
         feedback("ok", t("goodMore", COPIES - game.copies));
@@ -722,7 +769,7 @@
         game.copies++;
         hideModel();
         if (game.copies >= COPIES) {
-          if (game.attempt > 0) game.errors.push(w);
+          if (game.attempt > 0 && game.errors.indexOf(w) < 0) game.errors.push(w);
           success();
           return;
         }
@@ -743,12 +790,13 @@
     $("progress-bar").style.width = "100%";
     var total = game.items.length;
     var max = total * 2;
+    var distinct = game.items.filter(function (w, i) { return game.items.indexOf(w) === i; }).length;
     var ratio = game.score / max;
     var stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : ratio >= 0.3 ? 1 : 0;
     $("stars").textContent = "⭐".repeat(stars) + "☆".repeat(3 - stars);
     $("result-title").textContent = t("res" + stars);
-    var found = total - game.errors.length;
-    $("result-detail").textContent = t("resultDetail", found, total, game.firstTry, game.score);
+    var found = distinct - game.errors.length;
+    $("result-detail").textContent = t("resultDetail", found, distinct, game.firstTry, game.score);
     var rev = $("review");
     rev.innerHTML = "";
     if (game.errors.length) {
@@ -756,6 +804,14 @@
       game.errors.forEach(function (w) { rev.appendChild(answerCard(w)); });
     }
     $("btn-retry-errors").hidden = !game.errors.length;
+    var rp = $("results-progress");
+    rp.innerHTML = "";
+    if (game.grown.length) {
+      rp.appendChild(el("p", "review-title", t("grownTitle")));
+      game.grown.forEach(function (w) { rp.appendChild(answerCard(w)); });
+    }
+    var sm = Progress.summary(words);
+    rp.appendChild(el("p", "results-sum", t("resultsProgress", sm.mastered, words.length, sm.due)));
     show("results");
     if (stars >= 2) confetti(40);
   }
@@ -774,6 +830,71 @@
     }
   }
 
+  // ---------- Mes progrès ----------
+  var resetArmed = false;
+
+  function renderProgress() {
+    var sm = Progress.summary(words);
+    var box = $("prog-summary");
+    box.innerHTML = "";
+    [["🌳", sm.mastered, "st_mastered"], ["🌿", sm.learning, "st_learning"], ["🔁", sm.due, "st_due"], ["·", sm.new, "st_new"]].forEach(function (c) {
+      var d = el("div", "prog-chip");
+      d.appendChild(el("span", "prog-num", c[0] + " " + c[1]));
+      d.appendChild(el("span", "prog-lbl", t(c[2])));
+      box.appendChild(d);
+    });
+    $("prog-fill").style.width = (words.length ? sm.mastered / words.length * 100 : 0) + "%";
+    var rb = $("btn-review2");
+    rb.textContent = sm.due ? t("reviewNow", sm.due) : t("nothingDue");
+    rb.disabled = !sm.due;
+
+    var list = $("prog-list");
+    list.innerHTML = "";
+    var rank = { due: 0, learning: 1, new: 2, mastered: 3 };
+    words.slice().sort(function (a, b) {
+      var d = rank[Progress.status(a.ar)] - rank[Progress.status(b.ar)];
+      return d || (((Progress.get(a.ar) || {}).box || 0) - ((Progress.get(b.ar) || {}).box || 0));
+    }).forEach(function (w) {
+      var p = Progress.get(w.ar);
+      var st = Progress.status(w.ar);
+      var row = el("div", "prog-row " + st);
+      row.appendChild(el("span", "prog-plant", Progress.plant(w.ar)));
+      var word = el("div", "prog-word");
+      word.appendChild(arSpan(w.ar, "prog-ar"));
+      if (tr(w)) word.appendChild(el("span", "prog-tr", tr(w)));
+      row.appendChild(word);
+      var info = el("div", "prog-info");
+      var level = Math.min(p ? p.box : 0, Progress.MASTERED);
+      info.appendChild(el("span", "prog-dots", "●".repeat(level) + "○".repeat(Progress.MASTERED - level)));
+      var when = !p || !p.seen ? t("rowNew")
+        : st === "due" ? t("rowDue")
+        : t("rowIn", Progress.daysUntilDue(w.ar));
+      info.appendChild(el("span", "prog-when", when));
+      if (p && p.seen) info.appendChild(el("span", "prog-stats", t("rowStats", p.ok, p.seen)));
+      row.appendChild(info);
+      var sb = el("button", "speak-btn small", "🔊");
+      sb.type = "button";
+      sb.setAttribute("aria-label", t("listenAria"));
+      sb.onclick = function () { speak(w.ar); };
+      row.appendChild(sb);
+      list.appendChild(row);
+    });
+  }
+
+  function openProgress() {
+    resetArmed = false;
+    $("btn-prog-reset").textContent = t("resetProgress");
+    $("prog-msg").textContent = "";
+    renderProgress();
+    show("progress");
+  }
+
+  function startReview() {
+    var due = Progress.order(Progress.dueWords(words));
+    if (!due.length) { renderHome(); return; }
+    startGame("dictee", due);
+  }
+
   // ---------- Petit message ----------
   function alertBox(text) {
     var f = $("tts-warn");
@@ -785,6 +906,134 @@
     }
     m.textContent = text;
     m.hidden = false;
+  }
+
+  // ---------- Enregistrements de la voix du parent ----------
+  // Stockés dans le navigateur (IndexedDB), sur cet appareil seulement.
+  var recUrls = {};
+  var recDb = null;
+  var recState = null; // { ar, recorder, stream, chunks, timer }
+
+  function recKey(ar) { return String(ar || "").normalize("NFC").trim(); }
+
+  function recOpen() {
+    if (recDb) return Promise.resolve(recDb);
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error("no idb")); return; }
+      var r = indexedDB.open("arabe-enfants", 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("voix"); };
+      r.onsuccess = function () { recDb = r.result; resolve(recDb); };
+      r.onerror = function () { reject(r.error); };
+    });
+  }
+
+  function recStore(mode, fn) {
+    return recOpen().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction("voix", mode);
+        var out = fn(tx.objectStore("voix"));
+        tx.oncomplete = function () { resolve(out); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function recLoadAll() {
+    return recStore("readonly", function (st) {
+      var req = st.openCursor();
+      req.onsuccess = function () {
+        var c = req.result;
+        if (!c) return;
+        if (recUrls[c.key]) URL.revokeObjectURL(recUrls[c.key]);
+        recUrls[c.key] = URL.createObjectURL(c.value);
+        c.continue();
+      };
+    }).catch(function () {}).then(function () { updateTtsWarn(); });
+  }
+
+  function recSave(ar, blob) {
+    var k = recKey(ar);
+    if (recUrls[k]) URL.revokeObjectURL(recUrls[k]);
+    recUrls[k] = URL.createObjectURL(blob);
+    return recStore("readwrite", function (st) { st.put(blob, k); }).catch(function () {
+      $("rec-msg").textContent = t("recNotSaved");
+    });
+  }
+
+  function recDelete(ar) {
+    var k = recKey(ar);
+    if (recUrls[k]) { URL.revokeObjectURL(recUrls[k]); delete recUrls[k]; }
+    return recStore("readwrite", function (st) { st.delete(k); }).catch(function () {});
+  }
+
+  function recStart(ar) {
+    if (recState) { recStop(); return; }
+    $("rec-msg").textContent = "";
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      $("rec-msg").textContent = t("micUnsupported");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var rec = new MediaRecorder(stream);
+      recState = { ar: ar, recorder: rec, stream: stream, chunks: [] };
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) recState.chunks.push(e.data); };
+      rec.onstop = function () {
+        var st = recState;
+        recState = null;
+        clearTimeout(st.timer);
+        st.stream.getTracks().forEach(function (tr) { tr.stop(); });
+        if (st.chunks.length) {
+          var blob = new Blob(st.chunks, { type: rec.mimeType || "audio/webm" });
+          recSave(st.ar, blob).then(function () { renderRecList(); updateTtsWarn(); speak(st.ar); });
+        }
+        renderRecList();
+      };
+      rec.start();
+      recState.timer = setTimeout(recStop, 6000);
+      renderRecList();
+    }).catch(function () {
+      $("rec-msg").textContent = t("micDenied");
+    });
+  }
+
+  function recStop() {
+    if (recState && recState.recorder.state !== "inactive") recState.recorder.stop();
+  }
+
+  function renderRecList() {
+    var box = $("rec-list");
+    box.innerHTML = "";
+    var done = 0;
+    words.forEach(function (w) {
+      var has = !!recUrls[recKey(w.ar)];
+      if (has) done++;
+      var row = el("div", "rec-row" + (has ? " has" : ""));
+      var label = el("div", "rec-word");
+      label.appendChild(arSpan(w.ar, "rec-ar"));
+      if (tr(w)) label.appendChild(el("span", "rec-tr", tr(w)));
+      row.appendChild(label);
+      var isRec = recState && recState.ar === w.ar;
+      var rb = el("button", "btn small " + (isRec ? "recording" : "ghost"), isRec ? t("recStop") : (has ? t("recAgain") : t("recDo")));
+      rb.type = "button";
+      rb.onclick = function () { if (isRec) recStop(); else recStart(w.ar); };
+      row.appendChild(rb);
+      if (has) {
+        var pb = el("button", "btn ghost small", "▶️");
+        pb.type = "button";
+        pb.title = t("recPlay");
+        pb.setAttribute("aria-label", t("recPlay"));
+        pb.onclick = function () { speak(w.ar); };
+        var db = el("button", "btn ghost small", "🗑️");
+        db.type = "button";
+        db.title = t("recDelete");
+        db.setAttribute("aria-label", t("recDelete"));
+        db.onclick = function () { recDelete(w.ar).then(function () { renderRecList(); updateTtsWarn(); }); };
+        row.appendChild(pb);
+        row.appendChild(db);
+      }
+      box.appendChild(row);
+    });
+    $("rec-count").textContent = t("recCount", done, words.length);
   }
 
   // ---------- Espace parents ----------
@@ -834,6 +1083,7 @@
     $("opt-rate").value = String(settings.rate);
     $("opt-input").value = settings.inputMode === "clavier" ? "clavier" : "main";
     refreshVoices();
+    renderRecList();
     show("edit");
   }
 
@@ -847,6 +1097,7 @@
     save(KEY_WORDS, words);
     $("words-text").value = wordsToText(words);
     $("edit-msg").textContent = t("saved", words.length);
+    renderRecList();
     return true;
   }
 
@@ -921,6 +1172,23 @@
   $("btn-home").onclick = function () { if (synth) synth.cancel(); renderHome(); };
   $("btn-menu").onclick = renderHome;
   $("btn-replay").onclick = function () { startGame(game.mode); };
+  $("btn-progress").onclick = openProgress;
+  $("btn-results-progress").onclick = openProgress;
+  $("btn-prog-back").onclick = renderHome;
+  $("btn-review").onclick = startReview;
+  $("btn-review2").onclick = startReview;
+  $("btn-prog-reset").onclick = function () {
+    if (!resetArmed) {
+      resetArmed = true;
+      $("btn-prog-reset").textContent = t("resetConfirm");
+      return;
+    }
+    Progress.reset();
+    resetArmed = false;
+    $("btn-prog-reset").textContent = t("resetProgress");
+    renderProgress();
+    $("prog-msg").textContent = t("resetDone");
+  };
   $("btn-retry-errors").onclick = function () { startGame(game.mode, game.errors.slice()); };
   $("btn-next").onclick = goNext;
   $("btn-check").onclick = checkDictee;
@@ -940,7 +1208,7 @@
   });
 
   $("btn-edit").onclick = openEditor;
-  $("btn-back").onclick = function () { saveSettings(); renderHome(); };
+  $("btn-back").onclick = function () { recStop(); saveSettings(); renderHome(); };
   $("btn-save").onclick = function () { saveWords(); saveSettings(); };
   $("btn-reset").onclick = function () {
     $("words-text").value = wordsToText(window.DEFAULT_WORDS);
@@ -973,6 +1241,7 @@
   $("btn-theme").onclick = toggleTheme;
 
   applyLang();
+  recLoadAll();
   initSlate();
   buildKeyboard();
   importFromHash();

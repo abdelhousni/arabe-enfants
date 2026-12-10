@@ -29,6 +29,10 @@
     <!-- Accueil -->
     <section id="screen-home" class="screen active">
       <p class="hello" data-i18n="hello">Salut ! 👋 Qu'est-ce qu'on fait aujourd'hui ?</p>
+      <div class="review-banner" id="review-banner" hidden>
+        <span id="review-banner-text"></span>
+        <button type="button" class="btn primary small" id="btn-review" data-i18n="reviewGo">Réviser</button>
+      </div>
       <div class="menu">
         <button class="card-btn c0" data-mode="recopie">
           <span class="big">🎧✍️✍️✍️</span>
@@ -58,6 +62,7 @@
       </div>
       <div class="home-footer">
         <span id="word-count"></span>
+        <button class="link-btn" id="btn-progress" data-i18n="progressBtn">📈 Mes progrès</button>
         <button class="link-btn" id="btn-edit" data-i18n="myWords">✏️ Mes mots (parents)</button>
         <a class="link-btn" href="fiche.html" data-i18n="printSheet">🖨️ Fiche à imprimer</a>
       </div>
@@ -132,11 +137,30 @@
         <p class="result-title" id="result-title"></p>
         <p id="result-detail"></p>
         <div id="review" class="review"></div>
+        <div id="results-progress" class="results-progress"></div>
         <div class="actions">
           <button class="btn ghost" id="btn-retry-errors" hidden data-i18n="retryErrors">🔁 Revoir mes erreurs</button>
           <button class="btn primary" id="btn-replay" data-i18n="replay">🔄 Rejouer</button>
           <button class="btn ghost" id="btn-menu" data-i18n="menu">🏠 Menu</button>
         </div>
+        <button class="link-btn" id="btn-results-progress" data-i18n="progressBtn">📈 Mes progrès</button>
+      </div>
+    </section>
+
+    <!-- Mes progrès -->
+    <section id="screen-progress" class="screen">
+      <h2 data-i18n="progressTitle">📈 Mes progrès</h2>
+      <div class="prog-summary" id="prog-summary"></div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
+      <p class="help" data-i18n="progressHelp"></p>
+      <div class="actions wrap">
+        <button type="button" class="btn primary" id="btn-review2"></button>
+      </div>
+      <div class="prog-list" id="prog-list"></div>
+      <p class="edit-msg" id="prog-msg"></p>
+      <div class="actions wrap">
+        <button type="button" class="btn ghost" id="btn-prog-back" data-i18n="menu">🏠 Menu</button>
+        <button type="button" class="btn ghost" id="btn-prog-reset" data-i18n="resetProgress">↩️ Remettre à zéro</button>
       </div>
     </section>
 
@@ -144,7 +168,7 @@
     <section id="screen-edit" class="screen">
       <h2 data-i18n="editTitle">✏️ La liste de mots</h2>
       <p class="help" data-i18n-html="editHelp"></p>
-      <textarea id="words-text" dir="auto" rows="12" spellcheck="false"></textarea>
+      <textarea id="words-text" dir="ltr" rows="12" spellcheck="false"></textarea>
       <p class="edit-msg" id="edit-msg"></p>
       <div class="actions wrap">
         <button class="btn primary" id="btn-save" data-i18n="save">💾 Enregistrer</button>
@@ -152,6 +176,12 @@
         <button class="btn ghost" id="btn-share" data-i18n="share">🔗 Copier un lien de partage</button>
         <button class="btn ghost" id="btn-reset" data-i18n="reset">↩️ Liste d'exemple</button>
       </div>
+
+      <h2 data-i18n="recTitle">🎙️ Ma voix</h2>
+      <p class="help" data-i18n="recHelp"></p>
+      <p class="rec-count" id="rec-count"></p>
+      <div class="rec-list" id="rec-list"></div>
+      <p class="edit-msg" id="rec-msg"></p>
 
       <h2 data-i18n="settingsTitle">⚙️ Réglages</h2>
       <div class="settings">
@@ -189,6 +219,7 @@
 
   <script src="i18n.js"></script>
   <script src="words.js"></script>
+  <script src="progress.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
