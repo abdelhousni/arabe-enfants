@@ -77,3 +77,39 @@ de l'enfant. Le micro doit être autorisé, ce qui demande une adresse en `https
 - En ligne : activer GitHub Pages (Settings → Pages → branche `main`, dossier `/`).
   Pour un dépôt privé, GitHub Pages demande un compte payant ; sinon Netlify ou Cloudflare Pages
   hébergent ces fichiers gratuitement.
+
+## Application Android (APK, sans Play Store)
+
+Le site reste en ligne comme avant. En plus, GitHub construit automatiquement une application Android
+à chaque modification de `main` (workflow [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml)).
+L'app contient tous les fichiers : elle marche **sans internet** (sauf la police Google, remplacée hors ligne par
+la police arabe de la tablette).
+
+### Installer sur la tablette
+
+1. Sur la tablette, ouvrir ce lien dans Chrome :
+   **https://github.com/abdelhousni/arabe-enfants/releases/latest/download/mes-mots-en-arabe.apk**
+2. Une fois téléchargé, toucher le fichier (notification ou dossier « Téléchargements »).
+3. Android demande d'**autoriser l'installation d'applications inconnues** pour Chrome (ou « Fichiers ») :
+   ouvrir les réglages proposés, activer « Autoriser cette source », puis revenir et toucher **Installer**.
+4. Si Google Play Protect affiche un avertissement (« application inconnue »), choisir
+   **Plus de détails → Installer quand même**. C'est normal pour une app qui ne vient pas du Play Store.
+
+L'icône orange « عَ » **Mes mots en arabe** apparaît dans les applications.
+
+**Mettre à jour** : refaire la même chose avec le même lien. L'app se met à jour sans perdre la liste de mots,
+les réglages ni les enregistrements « Ma voix ».
+
+### Voix et micro dans l'app
+
+- La voix arabe utilise le moteur de synthèse vocale d'Android. S'il n'y a pas de voix arabe : Réglages Android →
+  Accessibilité (ou Système → Langues) → Synthèse vocale → moteur Google → Installer les données vocales → Arabe.
+- « Ma voix » demande l'accès au micro la première fois : toucher **Autoriser**.
+
+### Pour les curieux
+
+L'app est faite avec [Capacitor](https://capacitorjs.com/) : `android-app/build-www.mjs` copie le site dans `www/`
+en ajoutant `android-app/tts-shim.js` (qui branche la voix d'Android), puis `android-app/patch-android.mjs`
+ajoute la permission micro, l'icône et le numéro de version. Les fichiers du site ne sont pas modifiés.
+La clé de signature `android-app/debug.keystore` est commune à tous les builds, pour que les mises à jour s'installent
+par-dessus l'ancienne version.
