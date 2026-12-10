@@ -1,0 +1,16 @@
+{
+  "name": "arabe-enfants",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Mes mots en arabe : application Android (Capacitor) construite à partir du site web",
+  "scripts": {
+    "build:www": "node android-app/build-www.mjs",
+    "android:prepare": "node android-app/build-www.mjs && npx cap add android && npx cap sync android && node android-app/patch-android.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor-community/text-to-speech": "^8.0.2"
+  }
+}
