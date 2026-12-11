@@ -626,7 +626,20 @@
   }
 
   // ----- Ardoise (écriture à la main) -----
-  var slate = { strokes: [], cur: null, locked: false, ghost: false, w: 0, h: 0 };
+  var slate = { strokes: [], cur: null, locked: false, ghost: false, w: 0, h: 0, eraser: false, cursor: null, layer: null };
+
+  // Gomme : un appui sur le bouton l'active pour un seul trait,
+  // puis la main repasse au crayon dès que le doigt (ou le stylet) se lève.
+  function setEraser(on) {
+    slate.eraser = on;
+    $("btn-eraser").classList.toggle("on", on);
+    $("btn-eraser").setAttribute("aria-pressed", on ? "true" : "false");
+    $("slate").classList.toggle("erasing", on);
+    if (!on) slate.cursor = null;
+    slateDraw();
+  }
+
+  function eraserWidth() { return Math.max(22, Math.min(48, slate.h / 7)); }
 
   function applyInputMode() {
     var main = settings.inputMode !== "clavier";
@@ -650,7 +663,7 @@
     $("hand-tools").hidden = false;
     $("compare").hidden = true;
     $("btn-ghost").classList.toggle("on", slate.ghost);
-    slateDraw();
+    setEraser(false);
   }
 
   function slateResize() {
@@ -662,6 +675,10 @@
     c.width = Math.round(r.width * dpr);
     c.height = Math.round(r.height * dpr);
     c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!slate.layer) slate.layer = document.createElement("canvas");
+    slate.layer.width = c.width;
+    slate.layer.height = c.height;
+    slate.layer.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
     slateDraw();
   }
 
@@ -693,19 +710,42 @@
       ctx.strokeText(current().ar, W / 2, H * 0.62);
       ctx.setLineDash([]);
     }
-    // traits de l'enfant
-    ctx.strokeStyle = cssVar("--ink") || "#2d2a32";
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
+    // traits de l'enfant, sur un calque à part pour que la gomme
+    // n'efface ni les lignes du cahier ni le modèle en pointillés
+    var L = slate.layer;
+    if (!L) return;
+    var lc = L.getContext("2d");
+    lc.clearRect(0, 0, W, H);
+    lc.strokeStyle = cssVar("--ink") || "#2d2a32";
+    lc.lineCap = "round";
+    lc.lineJoin = "round";
     slate.strokes.concat(slate.cur ? [slate.cur] : []).forEach(function (st) {
       if (!st.length) return;
-      ctx.lineWidth = st.width;
-      ctx.beginPath();
-      ctx.moveTo(st[0][0], st[0][1]);
-      if (st.length === 1) ctx.lineTo(st[0][0] + 0.1, st[0][1] + 0.1);
-      for (var i = 1; i < st.length; i++) ctx.lineTo(st[i][0], st[i][1]);
-      ctx.stroke();
+      lc.globalCompositeOperation = st.erase ? "destination-out" : "source-over";
+      lc.lineWidth = st.width;
+      lc.beginPath();
+      lc.moveTo(st[0][0], st[0][1]);
+      if (st.length === 1) lc.lineTo(st[0][0] + 0.1, st[0][1] + 0.1);
+      for (var i = 1; i < st.length; i++) lc.lineTo(st[i][0], st[i][1]);
+      lc.stroke();
     });
+    lc.globalCompositeOperation = "source-over";
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(L, 0, 0);
+    ctx.restore();
+    // curseur de la gomme
+    if (slate.cursor) {
+      ctx.beginPath();
+      ctx.arc(slate.cursor[0], slate.cursor[1], eraserWidth() / 2, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(127,127,127,0.15)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = cssVar("--muted") || "#6b6570";
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
   }
 
   function slatePoint(e) {
@@ -719,32 +759,45 @@
       if (slate.locked || !game || game.answered) return;
       e.preventDefault();
       try { c.setPointerCapture(e.pointerId); } catch (x) {}
+      // bout « gomme » d'un stylet (bouton 5) : gomme pour ce trait seulement
+      var erase = slate.eraser || e.button === 5 || (e.buttons & 32) === 32;
       slate.cur = [slatePoint(e)];
-      slate.cur.width = Math.max(4, Math.min(8, slate.h / 32));
+      slate.cur.erase = erase;
+      slate.cur.width = erase ? eraserWidth() : Math.max(4, Math.min(8, slate.h / 32));
+      slate.cursor = erase ? slatePoint(e) : null;
       slateDraw();
     });
     c.addEventListener("pointermove", function (e) {
-      if (!slate.cur) return;
+      if (!slate.cur) {
+        // survol à la souris ou au stylet : montre où la gomme va passer
+        if (slate.eraser && e.pointerType !== "touch") { slate.cursor = slatePoint(e); slateDraw(); }
+        return;
+      }
       e.preventDefault();
       var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       (evs.length ? evs : [e]).forEach(function (ev) { slate.cur.push(slatePoint(ev)); });
+      if (slate.cur.erase) slate.cursor = slatePoint(e);
       slateDraw();
     });
     function end() {
       if (!slate.cur) return;
       slate.strokes.push(slate.cur);
       slate.cur = null;
-      slateDraw();
+      slate.cursor = null;
+      if (slate.eraser) setEraser(false); else slateDraw();
     }
     c.addEventListener("pointerup", end);
     c.addEventListener("pointercancel", end);
+    c.addEventListener("pointerleave", function () {
+      if (!slate.cur && slate.cursor) { slate.cursor = null; slateDraw(); }
+    });
     if (window.ResizeObserver) new ResizeObserver(slateResize).observe(c);
     window.addEventListener("resize", slateResize);
   }
 
   function handDone() {
     if (!game || game.answered || slate.locked) return;
-    if (!slate.strokes.length) {
+    if (!slate.strokes.some(function (st) { return !st.erase; })) {
       feedback("info", t("writeOnSlate"));
       return;
     }
@@ -1255,6 +1308,7 @@
   $("tog-main").onclick = function () { setInputMode("main"); };
   $("tog-clavier").onclick = function () { setInputMode("clavier"); };
   $("btn-undo").onclick = function () { if (!slate.locked) { slate.strokes.pop(); slateDraw(); } };
+  $("btn-eraser").onclick = function () { if (!slate.locked) setEraser(!slate.eraser); };
   $("btn-clear").onclick = function () { if (!slate.locked) { slate.strokes = []; slateDraw(); } };
   $("btn-ghost").onclick = function () { if (!slate.ghost) peek(); slate.ghost = !slate.ghost; $("btn-ghost").classList.toggle("on", slate.ghost); slateDraw(); };
   $("btn-hint2").onclick = showHint;
