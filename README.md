@@ -36,6 +36,11 @@ Chaque mot est une petite plante qui grandit : 🌱 → 🌿 → 🪴 → 🌳 (
 - Réussi **avec de l'aide** (2e essai, « Voir le mot »), il descend d'un niveau.
 - Les quiz à choix sont plus faciles : ils ne rendent pas un mot acquis, mais un échec le fait redescendre.
 
+En dictée au clavier, l'app reconnaît le **type d'erreur** (voyelles, fin du mot, lettre qui ressemble à une autre
+comme ت / ث, hamza, lettre oubliée ou en trop) : elle donne un indice adapté sans montrer la réponse, et l'écran des progrès
+indique ce qu'il faut travailler. À la main, l'app ne peut pas lire l'écriture : après « ❌ Pas pareil », elle demande
+simplement ce qui est différent (une lettre, les voyelles ou autre chose) et le note de la même façon.
+
 Chaque partie commence par les mots à revoir, puis les nouveaux. L'accueil affiche **« 🔁 N mots à revoir aujourd'hui »**
 avec un bouton **Réviser**, et l'écran **📈 Mes progrès** montre chaque mot, son niveau, sa prochaine révision et
 son taux de réussite. Les progrès restent dans le navigateur de l'appareil (`localStorage`), comme la liste de mots.

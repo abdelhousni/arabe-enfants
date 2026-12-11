@@ -75,6 +75,31 @@ window.Progress = (function () {
     return { before: before, after: p.box, mastered: before < MASTERED && p.box >= MASTERED };
   }
 
+  // Compte les erreurs de dictée par type (voyelles, lettre qui ressemble, lettre oubliée…)
+  function recordError(ar, kind) {
+    var p = data[key(ar)];
+    if (!p) p = data[key(ar)] = { box: 0, seen: 0, ok: 0, ko: 0, due: today(), promo: -1 };
+    p.err = p.err || {};
+    p.err[kind] = (p.err[kind] || 0) + 1;
+    persist();
+  }
+
+  // Le type d'erreur le plus fréquent pour un mot (ou null)
+  function topError(ar) {
+    var err = (get(ar) || {}).err || {};
+    return Object.keys(err).sort(function (a, b) { return err[b] - err[a]; })[0] || null;
+  }
+
+  // Total des erreurs par type sur toute la liste
+  function errorTotals(list) {
+    var tot = {};
+    list.forEach(function (w) {
+      var err = (get(w.ar) || {}).err || {};
+      Object.keys(err).forEach(function (k) { tot[k] = (tot[k] || 0) + err[k]; });
+    });
+    return tot;
+  }
+
   function status(ar) {
     var p = get(ar);
     if (!p || !p.seen) return "new";
@@ -138,6 +163,9 @@ window.Progress = (function () {
   return {
     MASTERED: MASTERED,
     record: record,
+    recordError: recordError,
+    topError: topError,
+    errorTotals: errorTotals,
     get: get,
     status: status,
     plant: plant,
