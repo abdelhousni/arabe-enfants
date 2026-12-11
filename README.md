@@ -20,6 +20,9 @@ Quand il a fini, l'app affiche le modèle à côté de son écriture et il indiq
 si c'est pareil, lettres et voyelles comprises. Pour « J'écris 3 fois », le bouton **👻 Pointillés** (une aide) affiche le mot
 en pointillés pour repasser dessus. Le bouton **⌨️ Clavier** passe au clavier arabe à l'écran, avec correction automatique.
 
+Dans les trois quiz à choix, les mauvaises réponses sont les mots de la liste qui **ressemblent le plus** au bon mot
+(même forme, mêmes voyelles, lettres voisines comme ت / ث) : l'enfant doit vraiment lire, pas deviner.
+
 À la fin : étoiles, score et liste des mots à revoir (bouton « Revoir mes erreurs »).
 
 ## 📈 Suivi des progrès et révision des mots ratés
