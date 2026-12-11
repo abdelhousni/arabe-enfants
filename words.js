@@ -9,5 +9,10 @@ window.DEFAULT_WORDS = [
   { ar: "تِلْمِيذٌ", fr: "élève", nl: "leerling", img: "🧑‍🎓" },
   { ar: "تَنْظِيفٌ", fr: "nettoyage", nl: "schoonmaak", img: "🧹" },
   { ar: "تَشْدِيدٌ", fr: "renforcement", nl: "versterking", img: "💪" },
-  { ar: "تَبْرِيدٌ", fr: "refroidissement", nl: "koeling", img: "❄️" }
+  { ar: "تَبْرِيدٌ", fr: "refroidissement", nl: "koeling", img: "❄️" },
+  { ar: "مَنْصُورٌ", fr: "victorieux", nl: "zegevierend", img: "🏆" },
+  { ar: "مَسْرُورٌ", fr: "content", nl: "blij", img: "😊" },
+  { ar: "دُسْتُورٌ", fr: "constitution", nl: "grondwet", img: "📜" },
+  { ar: "عُصْفُورٌ", fr: "moineau", nl: "mus", img: "🐦" },
+  { ar: "صَبُورٌ", fr: "patient", nl: "geduldig", img: "⏳" }
 ];
