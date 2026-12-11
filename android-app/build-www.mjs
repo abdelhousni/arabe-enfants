@@ -33,4 +33,15 @@ const inject = '<script src="capacitor.js"></script>\n  <script src="tts-shim.js
 html = html.slice(0, firstScript) + inject + html.slice(firstScript);
 writeFileSync(indexPath, html);
 
+// Numéro de version affiché dans l'app (le même que celui de l'APK : 1.0.<numéro du build GitHub>)
+const run = process.env.GITHUB_RUN_NUMBER;
+const now = new Date();
+const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+writeFileSync(join(out, "version.json"), JSON.stringify({
+  platform: "android",
+  version: run ? "1.0." + run : "dev",
+  commit: process.env.GITHUB_SHA || "",
+  date: today
+}));
+
 console.log("www/ prêt :", readdirSync(out).join(", "));

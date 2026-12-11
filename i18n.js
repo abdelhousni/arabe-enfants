@@ -136,7 +136,12 @@ window.I18N = {
     resetDone: "Les progrès ont été remis à zéro.",
     resultsProgress: function (m, n, d) { return "🌳 " + m + " mot" + (m > 1 ? "s" : "") + " acquis sur " + n + (d ? " · 🔁 " + d + " à revoir" : ""); },
     grownTitle: "🌳 Nouveaux mots acquis :",
-    againLater: "On le revoit à la fin de la partie 👍"
+    againLater: "On le revoit à la fin de la partie 👍",
+    // Version
+    versionAndroid: function (v) { return "Version " + v + " (Android)"; },
+    versionWeb: "Version web",
+    versionOf: function (d) { return "du " + d; },
+    versionUnknown: "Version de développement"
   },
 
   nl: {
@@ -273,6 +278,11 @@ window.I18N = {
     resetDone: "De vooruitgang is gewist.",
     resultsProgress: function (m, n, d) { return "🌳 " + m + " van de " + n + " woorden gekend" + (d ? " · 🔁 " + d + " herhalen" : ""); },
     grownTitle: "🌳 Nieuw gekende woorden:",
-    againLater: "We oefenen het straks nog eens 👍"
+    againLater: "We oefenen het straks nog eens 👍",
+    // Versie
+    versionAndroid: function (v) { return "Versie " + v + " (Android)"; },
+    versionWeb: "Webversie",
+    versionOf: function (d) { return "van " + d; },
+    versionUnknown: "Ontwikkelversie"
   }
 };

@@ -98,6 +98,18 @@ la bonne prononciation avec toutes les voyelles (la synthèse lit souvent mal le
 Les enregistrements restent dans le navigateur de l'appareil (IndexedDB) : il faut les faire sur l'appareil
 de l'enfant. Le micro doit être autorisé, ce qui demande une adresse en `https` (GitHub Pages convient).
 
+## Numéro de version
+
+La version s'affiche en bas de l'accueil et de l'espace parents :
+
+- **Application Android** : « Version 1.0.13 (Android) du 11 décembre 2026 · a1b2c3d ». C'est le même numéro que
+  la release `apk-1.0.13` dans « Releases ».
+- **Site web** : « Version web du 11 décembre 2026 · a1b2c3d », avec la date de publication.
+
+Les 7 caractères à la fin identifient le commit publié, ce qui permet de comparer le site et l'APK. Le fichier
+`version.json` est rempli automatiquement : par GitHub Pages (Jekyll) pour le site, et par
+`android-app/build-www.mjs` pour l'APK. Il ne faut pas le modifier à la main.
+
 ## Lancer l'application
 
 - En local : ouvrir `index.html` dans le navigateur.
