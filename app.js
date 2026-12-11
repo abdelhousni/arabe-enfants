@@ -69,6 +69,7 @@
     if ($("screen-home").classList.contains("active")) renderHome();
     if ($("screen-edit").classList.contains("active")) renderRecList();
     if ($("screen-progress").classList.contains("active")) renderProgress();
+    renderVersion();
   }
 
   // ---------- Thème jour / nuit ----------
@@ -895,6 +896,33 @@
     startGame("dictee", due);
   }
 
+  // ---------- Version ----------
+  // version.json est rempli par GitHub Pages (site) ou par le build de l'APK.
+  var versionInfo = null;
+
+  function loadVersion() {
+    if (!window.fetch) return;
+    fetch("version.json", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (txt) {
+      var v = JSON.parse(txt);
+      if (v && typeof v === "object") { versionInfo = v; renderVersion(); }
+    }).catch(function () { renderVersion(); });
+  }
+
+  function renderVersion() {
+    var v = versionInfo || {};
+    var commit = /^[0-9a-f]{7,40}$/i.test(v.commit || "") ? v.commit.slice(0, 7) : "";
+    var parts = [];
+    if (v.platform === "android" && v.version && v.version !== "dev") parts.push(t("versionAndroid", v.version));
+    else if (v.platform === "web" && commit) parts.push(t("versionWeb"));
+    else parts.push(t("versionUnknown"));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v.date || "")) {
+      var d = new Date(v.date + "T12:00:00");
+      parts.push(t("versionOf", d.toLocaleDateString(settings.lang === "nl" ? "nl-BE" : "fr-BE", { day: "numeric", month: "long", year: "numeric" })));
+    }
+    var text = parts.join(" ") + (commit ? " · " + commit : "");
+    ["version-home", "version-edit"].forEach(function (id) { $(id).textContent = text; });
+  }
+
   // ---------- Petit message ----------
   function alertBox(text) {
     var f = $("tts-warn");
@@ -1241,6 +1269,7 @@
   $("btn-theme").onclick = toggleTheme;
 
   applyLang();
+  loadVersion();
   recLoadAll();
   initSlate();
   buildKeyboard();

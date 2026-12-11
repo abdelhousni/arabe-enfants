@@ -1,0 +1,5 @@
+---
+# Rempli automatiquement : par GitHub Pages (Jekyll) pour le site web,
+# et remplacé par android-app/build-www.mjs dans l'APK. Ne pas modifier à la main.
+---
+{"platform": "web", "commit": "{{ site.github.build_revision }}", "date": "{{ site.time | date: '%Y-%m-%d' }}"}

@@ -357,3 +357,6 @@ body { transition: background-color .3s, color .3s; }
   .prog-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .prog-row .speak-btn.small { width: 44px; height: 44px; font-size: 1.1rem; }
 }
+
+/* Numéro de version */
+.app-version { text-align: center; color: var(--muted); font-size: .85rem; margin: 18px 0 4px; opacity: .8; }
