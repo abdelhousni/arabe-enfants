@@ -120,7 +120,7 @@
   // Les mauvaises réponses sont les mots de la liste les plus proches du bon mot :
   // même « moule » (voyelles et lettres longues au même endroit) et lettres voisines.
   // Lettres que les enfants confondent : même forme, seuls les points changent.
-  var LOOKALIKES = ["بتثني", "جحخ", "دذ", "رز", "سش", "صض", "طظ", "عغ", "فق", "هة", "اأإآ", "ىي", "وؤ"];
+  var LOOKALIKES = ["بتثني", "جحخ", "دذ", "رز", "سش", "صض", "طظ", "عغ", "فق", "هة", "اأإآ", "ىيئ", "وؤ"];
   var LOOKALIKE_GROUP = {};
   LOOKALIKES.forEach(function (g, i) { Array.from(g).forEach(function (ch) { LOOKALIKE_GROUP[ch] = i; }); });
 
@@ -167,6 +167,60 @@
     return pool.map(function (x) {
       return { word: x, score: wordCloseness(w.ar, x.ar) + Math.random() * 0.25 };
     }).sort(function (x, y) { return y.score - x.score; }).slice(0, n).map(function (x) { return x.word; });
+  }
+
+  // ----- Type d'erreur en dictée -----
+  // Découpe un mot en lettres, chacune avec ses voyelles : [{ l: "م", v: "َ" }, …]
+  function letterUnits(s) {
+    var units = [];
+    Array.from(s.replace(/\s+/g, "")).forEach(function (ch) {
+      if (/[\u064B-\u0652\u0670]/.test(ch)) {
+        if (units.length) units[units.length - 1].v += ch;
+      } else {
+        units.push({ l: ch, v: "" });
+      }
+    });
+    return units;
+  }
+
+  // Compare ce que l'enfant a écrit au bon mot et dit quel genre d'erreur c'est :
+  //   "ending"    bonnes lettres, seule la voyelle de la fin est fausse (tanwin…)
+  //   "vowels"    bonnes lettres, voyelles fausses
+  //   "lookalike" une lettre prise pour une autre qui lui ressemble (ت / ث, ح / خ…)
+  //   "hamza"     hamza oubliée ou mal placée (ا / أ / إ, و / ؤ)
+  //   "missing"   il manque une ou plusieurs lettres
+  //   "extra"     il y a une ou plusieurs lettres en trop
+  //   "other"     autre chose
+  function errorKind(given, expected, opts) {
+    var g = letterUnits(normalize(given, opts)), e = letterUnits(normalize(expected, opts));
+    var gl = g.map(function (u) { return u.l; }), el2 = e.map(function (u) { return u.l; });
+    var i, hamza = false;
+    if (gl.join("") === el2.join("")) {
+      for (i = 0; i < e.length - 1; i++) {
+        if (g[i].v.normalize("NFC") !== e[i].v.normalize("NFC")) return "vowels";
+      }
+      return "ending";
+    }
+    if (gl.length === el2.length) {
+      for (i = 0; i < el2.length; i++) {
+        if (gl[i] === el2[i]) continue;
+        if (LOOKALIKE_GROUP[gl[i]] === undefined || LOOKALIKE_GROUP[gl[i]] !== LOOKALIKE_GROUP[el2[i]]) return "other";
+        if (/[أإآؤئء]/.test(gl[i] + el2[i])) hamza = true;
+      }
+      return hamza ? "hamza" : "lookalike";
+    }
+    var same = function (x, y) { return x === y ? 0 : 1; };
+    if (editDistance(gl, el2, same) === Math.abs(gl.length - el2.length)) {
+      return gl.length < el2.length ? "missing" : "extra";
+    }
+    return "other";
+  }
+
+  // Note le type d'erreur pour l'écran des progrès et renvoie le message à montrer à l'enfant
+  function errorFeedback(w, given, opts, fallback) {
+    var kind = errorKind(given, w.ar, opts);
+    Progress.recordError(w.ar, kind);
+    return kind === "other" ? fallback : t("err_" + kind);
   }
 
   // ---------- Synthèse vocale ----------
@@ -553,11 +607,7 @@
     } else {
       game.attempt++;
       input.classList.add("ko");
-      var msg = t("listenFix");
-      if (stripHarakat(normalize(given, strict)) === stripHarakat(normalize(w.ar, strict))) {
-        msg = t("vowels");
-      }
-      feedback("ko", msg);
+      feedback("ko", errorFeedback(w, given, strict, t("listenFix")));
     }
   }
 
@@ -579,14 +629,11 @@
     } else {
       game.attempt++;
       input.classList.add("ko");
+      // Indice utile : dire quel genre d'erreur c'est, sans donner la réponse
+      var msg = errorFeedback(w, given, settings, t("almost"));
       if (game.attempt >= 2) {
         failure(w);
       } else {
-        var msg = t("almost");
-        // Indice utile : bonnes lettres mais voyelles fausses
-        if (settings.requireHarakat && stripHarakat(normalize(given, settings)) === stripHarakat(normalize(w.ar, settings))) {
-          msg = t("vowels");
-        }
         feedback("ko", msg);
         speak(w.ar);
       }
@@ -957,6 +1004,15 @@
 
     var list = $("prog-list");
     list.innerHTML = "";
+    // Les erreurs les plus fréquentes en dictée, pour savoir quoi travailler
+    var totals = Progress.errorTotals(words);
+    var kinds = Object.keys(totals).filter(function (k) { return k !== "other"; })
+      .sort(function (a, b) { return totals[b] - totals[a]; });
+    if (kinds.length) {
+      list.appendChild(el("p", "prog-errors", t("errTitle") + " " + kinds.map(function (k) {
+        return t("errName_" + k) + " (" + totals[k] + ")";
+      }).join(" · ")));
+    }
     var rank = { due: 0, learning: 1, new: 2, mastered: 3 };
     words.slice().sort(function (a, b) {
       var d = rank[Progress.status(a.ar)] - rank[Progress.status(b.ar)];
@@ -978,6 +1034,8 @@
         : t("rowIn", Progress.daysUntilDue(w.ar));
       info.appendChild(el("span", "prog-when", when));
       if (p && p.seen) info.appendChild(el("span", "prog-stats", t("rowStats", p.ok, p.seen)));
+      var top = Progress.topError(w.ar);
+      if (top && top !== "other") info.appendChild(el("span", "prog-err", "⚠️ " + t("errName_" + top)));
       row.appendChild(info);
       var sb = el("button", "speak-btn small", "🔊");
       sb.type = "button";
