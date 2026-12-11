@@ -1,0 +1,253 @@
+/*
+ * Thème Material 3 inspiré du rendu de Quran for Android
+ * (accent bleu marine le jour, or la nuit, surfaces gris-bleu neutres,
+ * barre du haut plate, cartes arrondies, boutons « pilule »).
+ * Aucun code de Quran for Android n'est repris : seulement des couleurs
+ * et des principes Material 3. Ce fichier est chargé après style.css
+ * et ne fait que remplacer des styles : le supprimer rend l'ancien look.
+ */
+
+/* ----- Jetons Material 3 : jour ----- */
+:root {
+  --md-primary: #1f6fb2;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #d3e4ff;
+  --md-on-primary-container: #001c38;
+  --md-secondary-container: #dee2e6;
+  --md-on-secondary-container: #191c1c;
+  --md-tertiary-container: #d7e2ff;
+  --md-surface: #fafdfc;
+  --md-surface-container-low: #f3f6f6;
+  --md-surface-container: #edf1f1;
+  --md-surface-container-high: #e7ebeb;
+  --md-on-surface: #191c1c;
+  --md-on-surface-variant: #3f4849;
+  --md-outline: #6f797a;
+  --md-outline-variant: #c4cccd;
+  --md-elev-1: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15);
+  --md-elev-2: 0 1px 2px rgba(0,0,0,.3), 0 2px 6px 2px rgba(0,0,0,.15);
+  --md-shape-s: 8px;
+  --md-shape-m: 12px;
+  --md-shape-l: 16px;
+  --md-shape-xl: 28px;
+  --md-font: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --md-ok: #2e7d4f; --md-ok-container: #d8f5e2; --md-on-ok-container: #0f5132;
+  --md-error: #ba1a1a; --md-error-container: #ffdad6; --md-on-error-container: #410002;
+  --md-warm-container: #fbe8c2;
+  --md-c0: #ffd9e2; --md-c1: #ffdcc3; --md-c2: #d3e4ff; --md-c3: #d4f0dc; --md-c4: #e6deff;
+  --md-slate-line: #d3e4ff;
+  --md-primary-strong: #00497f;
+}
+
+/* ----- Jetons Material 3 : nuit ----- */
+:root[data-theme="dark"] {
+  --md-primary: #e2af56;
+  --md-on-primary: #000a3d;
+  --md-primary-container: #4a3a14;
+  --md-on-primary-container: #ffdea6;
+  --md-secondary-container: #424242;
+  --md-on-secondary-container: #e0e3e3;
+  --md-tertiary-container: #374764;
+  --md-surface: #191c1c;
+  --md-surface-container-low: #1f2222;
+  --md-surface-container: #232626;
+  --md-surface-container-high: #2d3131;
+  --md-on-surface: #e0e3e3;
+  --md-on-surface-variant: #bec8c9;
+  --md-outline: #899393;
+  --md-outline-variant: #3f4849;
+  --md-ok: #7ee2b0; --md-ok-container: #153d2b; --md-on-ok-container: #a6f0c8;
+  --md-error: #ffb4ab; --md-error-container: #93000a; --md-on-error-container: #ffdad6;
+  --md-warm-container: #4a3d1c;
+  --md-c0: #5a2a3c; --md-c1: #5b3a1f; --md-c2: #1f3a5a; --md-c3: #1f4a2e; --md-c4: #3c2f63;
+  --md-slate-line: #34406a;
+  --md-primary-strong: #c4923c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --md-primary: #e2af56; --md-on-primary: #000a3d;
+    --md-primary-container: #4a3a14; --md-on-primary-container: #ffdea6;
+    --md-secondary-container: #424242; --md-on-secondary-container: #e0e3e3;
+    --md-tertiary-container: #374764;
+    --md-surface: #191c1c; --md-surface-container-low: #1f2222; --md-surface-container: #232626;
+    --md-surface-container-high: #2d3131; --md-on-surface: #e0e3e3; --md-on-surface-variant: #bec8c9;
+    --md-outline: #899393; --md-outline-variant: #3f4849;
+    --md-ok: #7ee2b0; --md-ok-container: #153d2b; --md-on-ok-container: #a6f0c8;
+    --md-error: #ffb4ab; --md-error-container: #93000a; --md-on-error-container: #ffdad6;
+    --md-warm-container: #4a3d1c;
+    --md-c0: #5a2a3c; --md-c1: #5b3a1f; --md-c2: #1f3a5a; --md-c3: #1f4a2e; --md-c4: #3c2f63;
+    --md-slate-line: #34406a; --md-primary-strong: #c4923c;
+  }
+}
+
+/* ----- Variables de style.css remappées sur les jetons -----
+ * Sélecteur renforcé pour passer devant les blocs jour/nuit de style.css. */
+:root:root:root {
+  --bg: var(--md-surface);
+  --ink: var(--md-on-surface);
+  --muted: var(--md-on-surface-variant);
+  --primary: var(--md-primary);
+  --primary-dark: var(--md-primary-strong);
+  --info: var(--md-primary);
+  --card: var(--md-surface-container-low);
+  --card-soft: var(--md-surface-container);
+  --line: var(--md-outline-variant);
+  --shadow: transparent;
+  --glow1: transparent;
+  --glow2: transparent;
+  --sun: var(--md-warm-container);
+  --sky: var(--md-primary-container);
+  --sky-shadow: transparent;
+  --rose: var(--md-error-container);
+  --track: var(--md-surface-container-high);
+  --ok: var(--md-ok); --ok-bg: var(--md-ok-container); --ok-ink: var(--md-on-ok-container);
+  --ko: var(--md-error); --ko-bg: var(--md-error-container); --ko-ink: var(--md-on-error-container);
+  --info-bg: var(--md-primary-container);
+  --info-ink: var(--md-on-primary-container);
+  --c0: var(--md-c0); --c1: var(--md-c1); --c2: var(--md-c2); --c3: var(--md-c3); --c4: var(--md-c4);
+  --slate-line: var(--md-slate-line);
+  --radius: var(--md-shape-l);
+}
+
+/* ----- Base ----- */
+body {
+  font-family: var(--md-font);
+  background: var(--md-surface);
+  letter-spacing: .01em;
+}
+.key.wide { font-family: var(--md-font); }
+
+/* ----- Barre du haut (top app bar) ----- */
+.topbar {
+  background: var(--md-surface-container);
+  box-shadow: none;
+  border-bottom: 1px solid var(--md-outline-variant);
+  min-height: 64px;
+  padding: 8px 12px;
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+.topbar h1 { font-size: 1.375rem; font-weight: 500; color: var(--md-on-surface); }
+.icon-btn {
+  width: 48px; height: 48px; border-radius: 50%;
+  display: inline-grid; place-items: center; font-size: 1.4rem;
+}
+.icon-btn:hover, .icon-btn:focus-visible { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
+.theme-btn { background: transparent; }
+.score-pill {
+  background: var(--md-primary-container); color: var(--md-on-primary-container);
+  border-radius: var(--md-shape-s); font-weight: 500; font-size: 1rem; padding: 6px 12px;
+}
+.lang-switch { border: 1px solid var(--md-outline); border-radius: 999px; }
+.lang { background: transparent; color: var(--md-on-surface); font-weight: 500; }
+.lang.on { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.lang.on::before { content: "✓ "; font-size: .8em; }
+
+/* ----- Accueil : cartes des modes ----- */
+.hello { font-size: 1.375rem; font-weight: 400; }
+.card-btn {
+  border-radius: var(--md-shape-l);
+  box-shadow: var(--md-elev-1);
+  transition: box-shadow .15s, transform .1s;
+}
+.card-btn:hover { box-shadow: var(--md-elev-2); }
+.card-btn:active { transform: scale(.98); box-shadow: var(--md-elev-1); }
+.card-btn .t { font-size: 1.25rem; font-weight: 500; }
+.card-btn .s { color: var(--md-on-surface-variant); }
+.home-footer { border-top: 1px solid var(--md-outline-variant); padding-top: 12px; }
+.link-btn {
+  color: var(--md-primary); text-decoration: none; font-weight: 500;
+  padding: 10px 12px; border-radius: 999px;
+}
+.link-btn:hover { background: color-mix(in srgb, var(--md-primary) 8%, transparent); }
+.warn { border: 1px solid var(--ko); border-radius: var(--md-shape-m); }
+.review-banner {
+  background: var(--md-primary-container); color: var(--md-on-primary-container);
+  border-radius: var(--md-shape-m);
+}
+
+/* ----- Boutons Material 3 ----- */
+.btn {
+  border-radius: 999px; box-shadow: none; font-weight: 500;
+  font-size: 1.05rem; min-height: 48px; padding: 10px 24px;
+  transition: box-shadow .15s, background-color .15s;
+}
+.btn:active { transform: none; box-shadow: none; }
+.btn.primary { background: var(--md-primary); color: var(--md-on-primary); }
+.btn.primary:hover { box-shadow: var(--md-elev-1); }
+.btn.ghost {
+  background: transparent; color: var(--md-primary);
+  border: 1px solid var(--md-outline);
+}
+.btn.ghost:hover { background: color-mix(in srgb, var(--md-primary) 8%, transparent); }
+.btn.ghost.on { background: var(--md-secondary-container); color: var(--md-on-secondary-container); border-color: transparent; }
+.btn.small { padding: 8px 16px; min-height: 44px; }
+.ok-btn, .ko-btn { border: 0; }
+.ok-btn { background: var(--ok); color: var(--md-surface); }
+.ko-btn { background: var(--ko); color: var(--md-surface); }
+
+/* Bouton « écouter » : FAB Material */
+.speak-btn {
+  border-radius: var(--md-shape-xl);
+  background: var(--md-primary-container); color: var(--md-on-primary-container);
+  box-shadow: var(--md-elev-2);
+}
+.speak-btn:active { transform: none; box-shadow: var(--md-elev-1); }
+.speak-btn.small { border-radius: var(--md-shape-m); box-shadow: none; }
+
+/* Interrupteur main / clavier : bouton segmenté */
+.input-toggle { gap: 0; }
+.tog { border: 1px solid var(--md-outline); border-radius: 0; background: transparent; font-weight: 500; }
+.tog:first-child { border-radius: 999px 0 0 999px; }
+.tog:last-child { border-radius: 0 999px 999px 0; border-left: 0; }
+.tog.on { background: var(--md-secondary-container); color: var(--md-on-secondary-container); border-color: var(--md-outline); }
+
+/* ----- Jeu ----- */
+.progress { height: 6px; }
+.progress .bar { background: var(--md-primary); }
+.prompt { background: var(--md-surface-container-low); border-radius: var(--md-shape-l); box-shadow: var(--md-elev-1); }
+.answer { border: 1px solid var(--md-outline); border-radius: var(--md-shape-s); background: var(--md-surface); }
+.answer:focus { border: 2px solid var(--md-primary); }
+.key {
+  background: var(--md-surface-container-high); box-shadow: none; border-radius: var(--md-shape-s);
+}
+.key:active { transform: none; background: var(--md-secondary-container); }
+.key.haraka { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.key.del { background: var(--rose); }
+.key.listen { background: var(--md-primary-container); }
+.choice {
+  border: 1px solid var(--md-outline-variant); border-radius: var(--md-shape-m);
+  background: var(--md-surface-container-low); box-shadow: var(--md-elev-1);
+}
+.choice:active { transform: none; box-shadow: none; }
+.choice.ok, .choice.ko { border-width: 2px; }
+.feedback { border-radius: var(--md-shape-m); }
+.answer-card { border-radius: var(--md-shape-s); background: var(--md-surface); }
+.slate-wrap { border: 1px solid var(--md-outline); border-radius: var(--md-shape-m); background: var(--md-surface); }
+.compare { border: 2px solid var(--md-primary); border-radius: var(--md-shape-m); background: var(--md-surface-container-low); }
+
+/* ----- Résultats, progrès, parents ----- */
+.result-box { border-radius: var(--md-shape-xl); background: var(--md-surface-container-low); box-shadow: var(--md-elev-1); }
+.result-title { font-weight: 500; }
+.settings, .prog-chip, .rec-row, .prog-row { background: var(--md-surface-container-low); border-radius: var(--md-shape-m); }
+.rec-row, .prog-row { border: 1px solid var(--md-outline-variant); }
+.rec-row.has, .prog-row.mastered { border-color: var(--ok); }
+.prog-row.due { border-color: var(--md-primary); }
+.prog-row.due .prog-when { color: var(--md-primary); }
+.prog-num { font-weight: 500; }
+.prog-bar { height: 8px; }
+textarea { border: 1px solid var(--md-outline); border-radius: var(--md-shape-s); background: var(--md-surface); }
+textarea:focus { outline: none; border: 2px solid var(--md-primary); }
+.settings input[type="checkbox"], .settings input[type="range"] { accent-color: var(--md-primary); }
+.settings select {
+  border: 1px solid var(--md-outline); border-radius: var(--md-shape-s);
+  background: var(--md-surface); color: var(--md-on-surface); padding: 8px; min-height: 40px;
+}
+#screen-edit h2, #screen-progress h2 { font-size: 1.375rem; font-weight: 500; }
+
+@media (max-width: 520px) {
+  .topbar { min-height: 56px; }
+  .topbar h1 { font-size: 1.05rem; }
+  .icon-btn { width: 44px; height: 44px; }
+  .btn { padding: 8px 18px; }
+}
