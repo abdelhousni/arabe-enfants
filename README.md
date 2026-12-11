@@ -61,7 +61,23 @@ ou l'autre si elle manque. L'ancien format `mot arabe ; français ; emoji` reste
 La liste est enregistrée dans le navigateur. Le bouton **🔗 Copier un lien de partage** crée un lien
 qui ouvre l'application avec cette liste (pratique pour l'envoyer à un autre appareil).
 
-La liste par défaut est dans [`words.js`](words.js).
+### Plusieurs listes (une par fiche)
+
+L'app garde **plusieurs listes**. Au premier lancement, elle contient les trois fiches « قراءة المدود »
+(lecture des voyelles longues) : **Fiche 1**, **Fiche 2** et **Fiche 3**. Sur l'accueil, l'enfant choisit sa fiche ;
+dans **Mes mots**, le parent choisit une liste, la renomme, en crée une nouvelle ou la supprime.
+Le bouton **↩️ Remettre les fiches d'origine** (deux appuis) remet les trois fiches sans toucher aux autres listes.
+Une liste reçue par lien de partage s'ajoute aux autres. Si vous aviez déjà votre propre liste, elle est gardée
+sous le nom « Mes mots ».
+
+Les listes par défaut sont dans [`words.js`](words.js).
+
+### Voyelles longues ـَا ـُو ـِي
+
+La lettre longue de chaque mot (ا après une fatha, و après une damma, ي après une kasra) est **en couleur**
+(réglage « Colorer la voyelle longue », activé par défaut). Sur l'accueil, les boutons **Tout · ـَا · ـُو · ـِي**
+permettent de ne jouer qu'une colonne de la fiche. Dans les quiz à choix, les mots qui ne diffèrent que par
+la voyelle longue (دَارٌ / دُورٌ / دِيرٌ) sont proposés ensemble en priorité.
 
 ### Réglages
 

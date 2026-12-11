@@ -2,7 +2,8 @@
   "use strict";
 
   // ---------- Stockage ----------
-  var KEY_WORDS = "arabe-enfants:mots";
+  var KEY_WORDS = "arabe-enfants:mots";   // les mots de la liste ouverte (lus aussi par la fiche à imprimer)
+  var KEY_LISTS = "arabe-enfants:listes"; // toutes les listes : { active: numéro, lists: [{ name, words }] }
   var KEY_SETTINGS = "arabe-enfants:reglages";
 
   var DEFAULT_SETTINGS = {
@@ -13,6 +14,7 @@
     rate: 0.8,
     voiceURI: "",
     inputMode: "main",
+    colorMadd: true,
     lang: /^nl/i.test(navigator.language || "") ? "nl" : "fr",
     theme: "auto"
   };
@@ -27,8 +29,10 @@
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* mode privé */ }
   }
 
-  var words = load(KEY_WORDS, null) || window.DEFAULT_WORDS.slice();
   var settings = Object.assign({}, DEFAULT_SETTINGS, load(KEY_SETTINGS, {}));
+  var listState = null; // toutes les listes (voir « Listes de mots » plus bas)
+  var words = [];       // les mots de la liste ouverte
+  var family = "";      // voyelle longue choisie sur l'accueil : "" (tout), "ا", "و" ou "ي"
 
   // ---------- Langue de l'interface ----------
   function t(key) {
@@ -116,6 +120,91 @@
 
   function display(ar) { return settings.showHarakat ? ar : stripHarakat(ar); }
 
+  // ----- Voyelles longues (madd) -----
+  // ا après une fatha, و après une damma, ي après une kasra, sans voyelle sur la lettre elle-même.
+  var MADD_VOWEL = { "ا": "َ", "و": "ُ", "ي": "ِ" };
+  var MADD_LABEL = { "ا": "ـَا", "و": "ـُو", "ي": "ـِي" };
+  var IS_HARAKA = /[\u064B-\u0652\u0670]/;
+
+  // Positions des lettres longues dans Array.from(ar)
+  function maddPositions(ar) {
+    var chars = Array.from(ar || ""), out = [], marks = "";
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      if (IS_HARAKA.test(ch)) { marks += ch; continue; }
+      var bare = i + 1 >= chars.length || !IS_HARAKA.test(chars[i + 1]);
+      if (MADD_VOWEL[ch] && bare && marks.indexOf(MADD_VOWEL[ch]) >= 0) out.push(i);
+      marks = "";
+    }
+    return out;
+  }
+
+  // La famille d'un mot : sa première lettre longue ("ا", "و", "ي"), ou "" s'il n'en a pas
+  function maddFamily(ar) {
+    var pos = maddPositions(ar);
+    return pos.length ? Array.from(ar)[pos[0]] : "";
+  }
+
+  // Les consonnes d'un mot, sans voyelles ni lettre longue : دَارٌ, دُورٌ et دِيرٌ donnent tous « در »
+  function maddBones(ar) {
+    var pos = maddPositions(ar);
+    return Array.from(ar || "").filter(function (ch, i) { return pos.indexOf(i) < 0 && !IS_HARAKA.test(ch); }).join("");
+  }
+
+  // ---------- Listes de mots ----------
+  function copyWords(list) { return list.map(function (w) { return Object.assign({}, w); }); }
+  function defaultLists() {
+    return window.DEFAULT_LISTS.map(function (l) { return { name: l.name, words: copyWords(l.words) }; });
+  }
+
+  // Avant, il n'y avait qu'une liste. Si elle ne contient que des mots de l'ancienne liste de base,
+  // les fiches la remplacent ; si le parent y avait mis ses propres mots, on la garde.
+  function isOldDefault(old) {
+    var known = { "تشديد": true };
+    window.DEFAULT_WORDS.forEach(function (w) { known[stripHarakat(w.ar)] = true; });
+    return old.every(function (w) { return w && known[stripHarakat(String(w.ar || ""))]; });
+  }
+
+  function loadLists() {
+    var st = load(KEY_LISTS, null);
+    if (st && Array.isArray(st.lists)) {
+      st.lists = st.lists.filter(function (l) { return l && Array.isArray(l.words); });
+      if (st.lists.length) {
+        if (!(st.active >= 0 && st.active < st.lists.length)) st.active = 0;
+        return st;
+      }
+    }
+    st = { active: window.DEFAULT_LIST_INDEX, lists: defaultLists() };
+    var old = load(KEY_WORDS, null);
+    if (Array.isArray(old) && old.length && !isOldDefault(old)) {
+      st.lists.unshift({ name: t("myList"), words: old });
+      st.active = 0;
+    }
+    return st;
+  }
+
+  function persistLists() {
+    listState.lists[listState.active].words = words;
+    save(KEY_LISTS, listState);
+    save(KEY_WORDS, words);
+  }
+
+  function setActiveList(i) {
+    listState.active = i;
+    words = listState.lists[i].words;
+    family = "";
+    persistLists();
+  }
+
+  // Les mots de la partie : toute la liste, ou seulement une voyelle longue
+  function playWords() {
+    return family ? words.filter(function (w) { return maddFamily(w.ar) === family; }) : words;
+  }
+
+  listState = loadLists();
+  words = listState.lists[listState.active].words;
+  persistLists();
+
   // ----- Mots qui se ressemblent (mauvaises réponses des quiz) -----
   // Les mauvaises réponses sont les mots de la liste les plus proches du bon mot :
   // même « moule » (voyelles et lettres longues au même endroit) et lettres voisines.
@@ -164,8 +253,11 @@
   // Les n mots de la liste les plus proches de w, avec un peu de hasard
   // pour que ce ne soient pas toujours exactement les mêmes.
   function nearestWords(w, pool, n) {
+    // Même mot à la voyelle longue près (دَارٌ / دُورٌ / دِيرٌ) : le meilleur piège pour apprendre à les distinguer
+    var bones = maddBones(w.ar);
     return pool.map(function (x) {
-      return { word: x, score: wordCloseness(w.ar, x.ar) + Math.random() * 0.25 };
+      var twin = maddFamily(w.ar) && maddFamily(x.ar) && maddBones(x.ar) === bones ? 1 : 0;
+      return { word: x, score: wordCloseness(w.ar, x.ar) + twin + Math.random() * 0.25 };
     }).sort(function (x, y) { return y.score - x.score; }).slice(0, n).map(function (x) { return x.word; });
   }
 
@@ -248,9 +340,19 @@
     if (text != null) e.textContent = text;
     return e;
   }
+  // Un mot arabe ; la lettre longue (ا و ي) est mise en couleur si le réglage est activé
   function arSpan(text, cls) {
-    var s = el("span", "ar " + (cls || ""), text);
+    var s = el("span", "ar " + (cls || ""));
     s.lang = "ar"; s.dir = "rtl";
+    var pos = settings.colorMadd ? maddPositions(text) : [];
+    if (!pos.length) { s.textContent = text; return s; }
+    var buf = "";
+    Array.from(text).forEach(function (ch, i) {
+      if (pos.indexOf(i) < 0) { buf += ch; return; }
+      if (buf) { s.appendChild(document.createTextNode(buf)); buf = ""; }
+      s.appendChild(el("span", "madd", ch));
+    });
+    if (buf) s.appendChild(document.createTextNode(buf));
     return s;
   }
 
@@ -262,9 +364,43 @@
   }
 
   // ---------- Accueil ----------
+  // Sur l'accueil : le choix de la liste, puis le choix de la voyelle longue
+  function chip(node, on, onclick) {
+    var b = el("button", "chip" + (on ? " on" : ""));
+    b.type = "button";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.appendChild(node);
+    b.onclick = onclick;
+    return b;
+  }
+
+  function renderListBars() {
+    var bar = $("list-bar");
+    bar.innerHTML = "";
+    bar.hidden = listState.lists.length < 2;
+    listState.lists.forEach(function (l, i) {
+      bar.appendChild(chip(document.createTextNode(l.name), i === listState.active, function () {
+        setActiveList(i);
+        renderHome();
+      }));
+    });
+    var fams = ["ا", "و", "ي"].filter(function (f) {
+      return words.some(function (w) { return maddFamily(w.ar) === f; });
+    });
+    if (fams.indexOf(family) < 0) family = "";
+    var fb = $("family-bar");
+    fb.innerHTML = "";
+    fb.hidden = fams.length < 2;
+    [""].concat(fams).forEach(function (f) {
+      var label = f ? el("span", "ar chip-ar", MADD_LABEL[f]) : document.createTextNode(t("famAll"));
+      fb.appendChild(chip(label, f === family, function () { family = f; renderHome(); }));
+    });
+  }
+
   function renderHome() {
-    $("word-count").textContent = t("wordCount", words.length);
-    var due = Progress.dueWords(words).length;
+    renderListBars();
+    $("word-count").textContent = t("wordCount", playWords().length);
+    var due = Progress.dueWords(playWords()).length;
     $("review-banner").hidden = !due;
     $("review-banner-text").textContent = t("reviewBanner", due);
     show("home");
@@ -282,7 +418,7 @@
   var game = null;
 
   function startGame(mode, pool) {
-    var eligible = (pool || words).filter(MODES[mode].needs);
+    var eligible = (pool || playWords()).filter(MODES[mode].needs);
     if (eligible.length < MODES[mode].min) {
       alertBox(MODES[mode].min === 1 ? t("needOneWord") : t("needTwoWords"));
       return;
@@ -997,7 +1133,7 @@
   }
 
   function startReview() {
-    var due = Progress.order(Progress.dueWords(words));
+    var due = Progress.order(Progress.dueWords(playWords()));
     if (!due.length) { renderHome(); return; }
     startGame("dictee", due);
   }
@@ -1207,9 +1343,31 @@
     return out;
   }
 
-  function openEditor() {
+  var delArmed = false, resetListsArmed = false;
+
+  // Remplit le choix de la liste, son nom et ses mots
+  function refreshEditor(msg) {
+    var sel = $("list-select");
+    sel.innerHTML = "";
+    listState.lists.forEach(function (l, i) {
+      var o = el("option", null, l.name + " (" + l.words.length + ")");
+      o.value = String(i);
+      sel.appendChild(o);
+    });
+    sel.value = String(listState.active);
+    $("list-name").value = listState.lists[listState.active].name;
     $("words-text").value = wordsToText(words);
-    $("edit-msg").textContent = "";
+    $("edit-msg").textContent = msg || "";
+    delArmed = false; resetListsArmed = false;
+    $("btn-list-del").textContent = t("listDel");
+    $("btn-list-del").disabled = listState.lists.length < 2;
+    $("btn-reset").textContent = t("reset");
+    renderRecList();
+  }
+
+  function openEditor() {
+    refreshEditor();
+    $("opt-madd").checked = settings.colorMadd;
     $("opt-harakat").checked = settings.requireHarakat;
     $("opt-hamza").checked = settings.hamzaTolerant;
     $("opt-show-harakat").checked = settings.showHarakat;
@@ -1217,7 +1375,6 @@
     $("opt-rate").value = String(settings.rate);
     $("opt-input").value = settings.inputMode === "clavier" ? "clavier" : "main";
     refreshVoices();
-    renderRecList();
     show("edit");
   }
 
@@ -1228,10 +1385,10 @@
       return false;
     }
     words = list;
-    save(KEY_WORDS, words);
-    $("words-text").value = wordsToText(words);
-    $("edit-msg").textContent = t("saved", words.length);
-    renderRecList();
+    var name = $("list-name").value.trim();
+    if (name) listState.lists[listState.active].name = name;
+    persistLists();
+    refreshEditor(t("saved", words.length));
     return true;
   }
 
@@ -1239,6 +1396,7 @@
     settings.requireHarakat = $("opt-harakat").checked;
     settings.hamzaTolerant = $("opt-hamza").checked;
     settings.showHarakat = $("opt-show-harakat").checked;
+    settings.colorMadd = $("opt-madd").checked;
     settings.count = parseInt($("opt-count").value, 10) || 0;
     settings.rate = parseFloat($("opt-rate").value) || 0.8;
     settings.voiceURI = $("opt-voice").value;
@@ -1287,8 +1445,9 @@
     try {
       var list = decodeList(m[1]);
       if (list.length && confirm(t("importConfirm", list.length))) {
-        words = list;
-        save(KEY_WORDS, words);
+        // La liste reçue s'ajoute aux autres, elle ne remplace rien
+        listState.lists.push({ name: t("sharedList"), words: list });
+        setActiveList(listState.lists.length - 1);
       }
     } catch (e) { /* lien invalide */ }
     history.replaceState(null, "", location.pathname + location.search);
@@ -1344,9 +1503,44 @@
   $("btn-edit").onclick = openEditor;
   $("btn-back").onclick = function () { recStop(); saveSettings(); renderHome(); };
   $("btn-save").onclick = function () { saveWords(); saveSettings(); };
+  // Remet les fiches d'origine (deux appuis) ; les autres listes ne sont pas touchées
   $("btn-reset").onclick = function () {
-    $("words-text").value = wordsToText(window.DEFAULT_WORDS);
-    $("edit-msg").textContent = t("resetMsg");
+    if (!resetListsArmed) {
+      resetListsArmed = true;
+      $("btn-reset").textContent = t("resetConfirmLists");
+      return;
+    }
+    defaultLists().forEach(function (d) {
+      var same = listState.lists.filter(function (l) { return l.name === d.name; })[0];
+      if (same) same.words = d.words; else listState.lists.push(d);
+    });
+    setActiveList(listState.active);
+    refreshEditor(t("resetMsg"));
+  };
+  $("list-select").onchange = function () {
+    // On garde ce qui a été tapé dans la liste qu'on quitte, si c'est une liste valide
+    var typed = textToWords($("words-text").value);
+    if (typed.length) { words = typed; persistLists(); }
+    setActiveList(parseInt($("list-select").value, 10) || 0);
+    refreshEditor();
+  };
+  $("btn-list-new").onclick = function () {
+    listState.lists.push({ name: t("listNewName"), words: [] });
+    setActiveList(listState.lists.length - 1);
+    refreshEditor(t("listNewMsg"));
+    $("list-name").focus();
+    $("list-name").select();
+  };
+  $("btn-list-del").onclick = function () {
+    if (listState.lists.length < 2) return;
+    if (!delArmed) {
+      delArmed = true;
+      $("btn-list-del").textContent = t("listDelConfirm");
+      return;
+    }
+    listState.lists.splice(listState.active, 1);
+    setActiveList(Math.max(0, listState.active - 1));
+    refreshEditor(t("listDelDone"));
   };
   $("btn-share").onclick = shareLink;
   $("btn-test-voice").onclick = function () {
@@ -1354,7 +1548,7 @@
     var list = textToWords($("words-text").value);
     speak(list.length ? list[0].ar : "مَرْحَبًا");
   };
-  ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-voice"].forEach(function (id) {
+  ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-madd", "opt-count", "opt-rate", "opt-voice"].forEach(function (id) {
     $(id).addEventListener("change", saveSettings);
   });
 
