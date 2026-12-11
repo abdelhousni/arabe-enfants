@@ -116,6 +116,59 @@
 
   function display(ar) { return settings.showHarakat ? ar : stripHarakat(ar); }
 
+  // ----- Mots qui se ressemblent (mauvaises réponses des quiz) -----
+  // Les mauvaises réponses sont les mots de la liste les plus proches du bon mot :
+  // même « moule » (voyelles et lettres longues au même endroit) et lettres voisines.
+  // Lettres que les enfants confondent : même forme, seuls les points changent.
+  var LOOKALIKES = ["بتثني", "جحخ", "دذ", "رز", "سش", "صض", "طظ", "عغ", "فق", "هة", "اأإآ", "ىي", "وؤ"];
+  var LOOKALIKE_GROUP = {};
+  LOOKALIKES.forEach(function (g, i) { Array.from(g).forEach(function (ch) { LOOKALIKE_GROUP[ch] = i; }); });
+
+  // Distance d'édition entre deux suites de caractères ; sub(a, b) donne le coût d'un remplacement
+  function editDistance(a, b, sub) {
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + sub(a[i - 1], b[j - 1]));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  // Ressemblance de 0 (rien à voir) à 1 (identique)
+  function closeness(a, b, sub) {
+    var n = Math.max(a.length, b.length);
+    return n ? 1 - editDistance(a, b, sub) / n : 1;
+  }
+
+  // Le « moule » d'un mot : on garde les voyelles et les lettres longues, les autres lettres deviennent ●
+  function wordShape(ar) {
+    return Array.from((ar || "").normalize("NFC").replace(TATWEEL_RE, "").replace(/\s+/g, "")).map(function (ch) {
+      return /[ً-ْٰاوىيةآ]/.test(ch) ? ch : "●";
+    });
+  }
+
+  // Ressemblance de deux mots, de 0 à 2 : même moule + lettres proches
+  function wordCloseness(a, b) {
+    var shape = closeness(wordShape(a), wordShape(b), function (x, y) { return x === y ? 0 : 1; });
+    var letters = closeness(Array.from(stripHarakat(a)), Array.from(stripHarakat(b)), function (x, y) {
+      if (x === y) return 0;
+      return LOOKALIKE_GROUP[x] !== undefined && LOOKALIKE_GROUP[x] === LOOKALIKE_GROUP[y] ? 0.5 : 1;
+    });
+    return shape + letters;
+  }
+
+  // Les n mots de la liste les plus proches de w, avec un peu de hasard
+  // pour que ce ne soient pas toujours exactement les mêmes.
+  function nearestWords(w, pool, n) {
+    return pool.map(function (x) {
+      return { word: x, score: wordCloseness(w.ar, x.ar) + Math.random() * 0.25 };
+    }).sort(function (x, y) { return y.score - x.score; }).slice(0, n).map(function (x) { return x.word; });
+  }
+
   // ---------- Synthèse vocale ----------
   var synth = window.speechSynthesis;
   var arVoices = [];
@@ -339,9 +392,9 @@
   function renderChoices(w) {
     var box = $("choices");
     box.innerHTML = "";
-    var others = shuffle(game.choicesPool.filter(function (x) {
+    var others = nearestWords(w, game.choicesPool.filter(function (x) {
       return stripHarakat(x.ar) !== stripHarakat(w.ar) && (game.mode !== "sens" || tr(x) !== tr(w));
-    })).slice(0, 3);
+    }), 3);
     var options = shuffle([w].concat(others));
     options.forEach(function (opt) {
       var b = el("button", "choice");
