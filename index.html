@@ -34,6 +34,8 @@
         <span id="review-banner-text"></span>
         <button type="button" class="btn primary small" id="btn-review" data-i18n="reviewGo">Réviser</button>
       </div>
+      <div class="chip-bar" id="list-bar" hidden></div>
+      <div class="chip-bar" id="family-bar" hidden></div>
       <div class="menu">
         <button class="card-btn c0" data-mode="recopie">
           <span class="big">🎧✍️✍️✍️</span>
@@ -171,13 +173,23 @@
     <section id="screen-edit" class="screen">
       <h2 data-i18n="editTitle">✏️ La liste de mots</h2>
       <p class="help" data-i18n-html="editHelp"></p>
+      <div class="list-edit">
+        <label><span data-i18n="listPick">Liste</span>
+          <select id="list-select"></select>
+        </label>
+        <label><span data-i18n="listName">Nom</span>
+          <input type="text" id="list-name" maxlength="30" autocomplete="off">
+        </label>
+        <button type="button" class="btn ghost small" id="btn-list-new" data-i18n="listNew">➕ Nouvelle liste</button>
+        <button type="button" class="btn ghost small" id="btn-list-del" data-i18n="listDel">🗑️ Supprimer cette liste</button>
+      </div>
       <textarea id="words-text" dir="ltr" rows="12" spellcheck="false"></textarea>
       <p class="edit-msg" id="edit-msg"></p>
       <div class="actions wrap">
         <button class="btn primary" id="btn-save" data-i18n="save">💾 Enregistrer</button>
         <button class="btn ghost" id="btn-test-voice" data-i18n="testVoice">🔊 Tester la voix</button>
         <button class="btn ghost" id="btn-share" data-i18n="share">🔗 Copier un lien de partage</button>
-        <button class="btn ghost" id="btn-reset" data-i18n="reset">↩️ Liste d'exemple</button>
+        <button class="btn ghost" id="btn-reset" data-i18n="reset">↩️ Remettre les fiches d'origine</button>
       </div>
 
       <h2 data-i18n="recTitle">🎙️ Ma voix</h2>
@@ -197,6 +209,7 @@
         <label><input type="checkbox" id="opt-harakat" checked> <span data-i18n="opt_harakat">Dictée : exiger les voyelles (harakat)</span></label>
         <label><input type="checkbox" id="opt-hamza"> <span data-i18n="opt_hamza">Dictée : accepter ا à la place de أ / إ / آ et ه à la place de ة</span></label>
         <label><input type="checkbox" id="opt-show-harakat" checked> <span data-i18n="opt_showHarakat">Afficher les voyelles dans les quiz</span></label>
+        <label><input type="checkbox" id="opt-madd" checked> <span data-i18n="opt_madd">Colorer la voyelle longue (ا و ي)</span></label>
         <label><span data-i18n="opt_count">Nombre de questions par partie</span>
           <select id="opt-count">
             <option value="5">5</option>
