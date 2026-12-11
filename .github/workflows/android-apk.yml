@@ -1,6 +1,8 @@
 # Construit l'application Android (APK) à partir du site web.
 # - À chaque modification de main : l'APK est publié dans « Releases »
 #   (lien fixe : https://github.com/abdelhousni/arabe-enfants/releases/latest/download/mes-mots-en-arabe.apk)
+#   avec un numéro de version semver (v1.2.3) et des notes de version calculés à partir des
+#   messages de commit (Conventional Commits, voir le README et android-app/release-version.mjs).
 # - Sur une pull request ou à la demande : l'APK est seulement joint au build (onglet Actions).
 # Le site GitHub Pages n'est pas touché.
 name: APK Android
@@ -23,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # tout l'historique et les tags, pour calculer la version
 
       - uses: actions/setup-node@v5
         with:
@@ -33,6 +37,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      - name: Calculer la version et les notes de version
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}   # aperçu sur une pull request
+        run: node android-app/release-version.mjs
 
       - name: Préparer le projet Android
         run: |
@@ -55,13 +64,13 @@ jobs:
           path: mes-mots-en-arabe.apk
 
       - name: Publier dans Releases
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        # (pas de nouvelle release si ce commit en a déjà une, par exemple quand on relance le build)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.RELEASE_EXISTS != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="apk-1.0.${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" mes-mots-en-arabe.apk \
+          gh release create "$RELEASE_TAG" mes-mots-en-arabe.apk \
             --target "$GITHUB_SHA" \
-            --title "Application Android 1.0.${GITHUB_RUN_NUMBER}" \
-            --notes "Télécharger **mes-mots-en-arabe.apk** ci-dessous sur la tablette, puis l'ouvrir pour l'installer. Voir le README (section Android)." \
+            --title "Mes mots en arabe $APP_VERSION" \
+            --notes-file release-notes.md \
             --latest

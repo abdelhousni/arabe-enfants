@@ -35,14 +35,16 @@ styles = styles.replace(
 );
 writeFileSync(stylesPath, styles);
 
-// 4. Version : chaque build GitHub a un numéro plus grand, pour pouvoir mettre à jour l'app
+// 4. Version : versionCode = numéro du build GitHub (toujours plus grand, pour pouvoir mettre à jour l'app),
+//    versionName = version semver calculée par release-version.mjs (APP_VERSION)
 const build = parseInt(process.env.GITHUB_RUN_NUMBER || "1", 10);
+const versionName = process.env.APP_VERSION || `1.0.${build}`;
 const gradlePath = join(app, "build.gradle");
 let gradle = readFileSync(gradlePath, "utf8");
 gradle = gradle
   .replace(/versionCode\s+\d+/, `versionCode ${build}`)
-  .replace(/versionName\s+"[^"]*"/, `versionName "1.0.${build}"`);
+  .replace(/versionName\s+"[^"]*"/, `versionName "${versionName}"`);
 writeFileSync(gradlePath, gradle);
 
 if (!existsSync(join(res, "mipmap-xxxhdpi/ic_launcher.png"))) throw new Error("icône manquante");
-console.log(`Projet Android ajusté (version 1.0.${build}).`);
+console.log(`Projet Android ajusté (version ${versionName}, build ${build}).`);

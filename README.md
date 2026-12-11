@@ -102,13 +102,46 @@ de l'enfant. Le micro doit être autorisé, ce qui demande une adresse en `https
 
 La version s'affiche en bas de l'accueil et de l'espace parents :
 
-- **Application Android** : « Version 1.0.13 (Android) du 11 décembre 2026 · a1b2c3d ». C'est le même numéro que
-  la release `apk-1.0.13` dans « Releases ».
+- **Application Android** : « Version 1.1.0 (Android) du 11 décembre 2026 · a1b2c3d ». C'est le même numéro que
+  la release `v1.1.0` dans « Releases ».
 - **Site web** : « Version web du 11 décembre 2026 · a1b2c3d », avec la date de publication.
 
 Les 7 caractères à la fin identifient le commit publié, ce qui permet de comparer le site et l'APK. Le fichier
 `version.json` est rempli automatiquement : par GitHub Pages (Jekyll) pour le site, et par
 `android-app/build-www.mjs` pour l'APK. Il ne faut pas le modifier à la main.
+
+### Releases : numéro semver et notes de version automatiques
+
+Chaque modification de `main` publie une release **vX.Y.Z** ([semver](https://semver.org/lang/fr/)) avec des notes
+de version en français, calculées à partir des messages de commit par `android-app/release-version.mjs`.
+Les messages suivent la convention [Conventional Commits](https://www.conventionalcommits.org/fr/) :
+
+| Début du message | Sens | Effet sur la version | Rubrique des notes |
+|---|---|---|---|
+| `feat: …` | nouvelle fonctionnalité | 1.2.3 → **1.3.0** | ✨ Nouveautés |
+| `fix: …` (ou `perf: …`) | correction | 1.2.3 → **1.2.4** | 🐛 Corrections |
+| `feat!: …`, ou `BREAKING CHANGE: …` dans le texte | changement qui casse l'existant | 1.2.3 → **2.0.0** | ⚠️ Changements importants |
+| `docs:`, `style:`, `refactor:`, `test:`, `build:`, `ci:`, `chore:` | le reste | 1.2.3 → **1.2.4** | 🔧 Autres changements |
+
+On peut préciser la partie concernée entre parenthèses, elle apparaît en gras dans les notes. Exemples :
+
+```
+feat(dictée): rejouer le mot avec la touche Espace
+fix(ardoise): le trait ne se décale plus sur tablette
+docs: expliquer l'installation de la voix arabe
+```
+
+Bon à savoir :
+
+- **C'est le titre de la pull request qui compte** : une PR = une ligne dans les notes, qu'elle soit fusionnée
+  (« Merge pull request ») ou « squashée ». Les commits à l'intérieur de la PR n'apparaissent pas.
+  Le build d'une PR affiche, dans l'onglet Actions (résumé du build), la version et les notes qu'elle donnerait.
+- Un message qui ne suit pas la convention n'est pas bloquant : il compte comme correction et va dans
+  « Autres changements ».
+- Si plusieurs PR sont fusionnées avant la fin d'un build, la release suivante les regroupe toutes.
+- Relancer le build d'un commit déjà publié ne crée pas de nouvelle release.
+- La numérotation reprend après la dernière release `apk-1.0.N` : la prochaine nouveauté donnera **v1.1.0**.
+- Le site web garde « Version web du … · commit » : GitHub Pages publie le site avant que la release existe.
 
 ## Lancer l'application
 
