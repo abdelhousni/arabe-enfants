@@ -351,6 +351,8 @@ body { transition: background-color .3s, color .3s; }
 .prog-ar { font-size: 1.8rem; line-height: 1.6; }
 .prog-tr { color: var(--muted); }
 .prog-info { display: flex; flex-direction: column; align-items: flex-end; font-size: .9rem; color: var(--muted); white-space: nowrap; }
+.prog-errors { margin: 0; color: var(--muted); font-size: .95rem; }
+.prog-err { color: var(--muted); white-space: normal; text-align: right; }
 .prog-dots { color: var(--ok); letter-spacing: 2px; font-size: 1rem; }
 .prog-row.due .prog-when { color: var(--primary); font-weight: 600; }
 @media (max-width: 520px) {
