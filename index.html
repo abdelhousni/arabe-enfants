@@ -102,10 +102,20 @@
           <div class="compare" id="compare" hidden>
             <p class="compare-title" data-i18n="compareTitle">Compare avec le modèle :</p>
             <div class="compare-model" id="compare-model"></div>
-            <p class="compare-q" data-i18n="compareQ">C'est pareil ? (lettres et voyelles)</p>
-            <div class="actions">
-              <button type="button" class="btn ko-btn" id="btn-self-ko" data-i18n="selfKo">❌ Pas pareil</button>
-              <button type="button" class="btn ok-btn" id="btn-self-ok" data-i18n="selfOk">✅ C'est pareil</button>
+            <div id="compare-ask">
+              <p class="compare-q" data-i18n="compareQ">C'est pareil ? (lettres et voyelles)</p>
+              <div class="actions">
+                <button type="button" class="btn ko-btn" id="btn-self-ko" data-i18n="selfKo">❌ Pas pareil</button>
+                <button type="button" class="btn ok-btn" id="btn-self-ok" data-i18n="selfOk">✅ C'est pareil</button>
+              </div>
+            </div>
+            <div id="compare-why" hidden>
+              <p class="compare-q" data-i18n="whyQ">Qu'est-ce qui est différent ?</p>
+              <div class="actions">
+                <button type="button" class="btn ghost" data-why="letter" data-i18n="whyLetter">🔤 Lettre</button>
+                <button type="button" class="btn ghost" data-why="vowels" data-i18n="whyVowels">◌َ Voyelles</button>
+                <button type="button" class="btn ghost" data-why="other" data-i18n="whyOther">🤷 Autre</button>
+              </div>
             </div>
           </div>
         </div>

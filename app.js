@@ -907,6 +907,8 @@
     var m = $("compare-model");
     m.innerHTML = "";
     m.appendChild(arSpan(current().ar, "compare-ar"));
+    $("compare-ask").hidden = false;
+    $("compare-why").hidden = true;
     $("compare").hidden = false;
     if (game.mode === "dictee") speak(current().ar);
     $("compare").scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -1426,7 +1428,19 @@
   $("btn-listen2").onclick = function () { speak(current().ar); };
   $("btn-done").onclick = handDone;
   $("btn-self-ok").onclick = function () { selfCheck(true); };
-  $("btn-self-ko").onclick = function () { selfCheck(false); };
+  // « Pas pareil » : on demande ce qui est différent (lettre ou voyelles),
+  // pour le noter dans les progrès comme les erreurs au clavier.
+  $("btn-self-ko").onclick = function () {
+    $("compare-ask").hidden = true;
+    $("compare-why").hidden = false;
+  };
+  $("compare-why").querySelectorAll("[data-why]").forEach(function (b) {
+    b.onclick = function () {
+      if (!game || game.answered) return;
+      Progress.recordError(current().ar, b.dataset.why);
+      selfCheck(false);
+    };
+  });
 
   document.querySelectorAll(".lang").forEach(function (b) {
     b.onclick = function () { setLang(b.getAttribute("data-lang")); };

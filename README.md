@@ -38,7 +38,8 @@ Chaque mot est une petite plante qui grandit : 🌱 → 🌿 → 🪴 → 🌳 (
 
 En dictée au clavier, l'app reconnaît le **type d'erreur** (voyelles, fin du mot, lettre qui ressemble à une autre
 comme ت / ث, hamza, lettre oubliée ou en trop) : elle donne un indice adapté sans montrer la réponse, et l'écran des progrès
-indique ce qu'il faut travailler. L'écriture à la main n'est pas analysée.
+indique ce qu'il faut travailler. À la main, l'app ne peut pas lire l'écriture : après « ❌ Pas pareil », elle demande
+simplement ce qui est différent (une lettre, les voyelles ou autre chose) et le note de la même façon.
 
 Chaque partie commence par les mots à revoir, puis les nouveaux. L'accueil affiche **« 🔁 N mots à revoir aujourd'hui »**
 avec un bouton **Réviser**, et l'écran **📈 Mes progrès** montre chaque mot, son niveau, sa prochaine révision et
