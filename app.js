@@ -28,6 +28,16 @@
   }
 
   var words = load(KEY_WORDS, null) || window.DEFAULT_WORDS.slice();
+
+  // Tous les mots servent à la lecture (quiz). Les mots marqués « dictee » sont les seuls
+  // utilisés pour l'écriture (dictée, « J'écris 3 fois », révision). Si aucun mot n'est
+  // marqué (anciennes listes), tous les mots vont en dictée, comme avant.
+  function hasDicteeFlags(list) { return list.some(function (w) { return !!w.dictee; }); }
+  function inDictee(w, list) { return !!w.dictee || !hasDicteeFlags(list || words); }
+  function dicteeWords(list) {
+    list = list || words;
+    return list.filter(function (w) { return inDictee(w, list); });
+  }
   var settings = Object.assign({}, DEFAULT_SETTINGS, load(KEY_SETTINGS, {}));
 
   // ---------- Langue de l'interface ----------
@@ -263,8 +273,9 @@
 
   // ---------- Accueil ----------
   function renderHome() {
-    $("word-count").textContent = t("wordCount", words.length);
-    var due = Progress.dueWords(words).length;
+    $("word-count").textContent = t("wordCount", words.length) +
+      (hasDicteeFlags(words) ? " · " + t("dicteeCount", dicteeWords().length) : "");
+    var due = Progress.dueWords(dicteeWords()).length;
     $("review-banner").hidden = !due;
     $("review-banner-text").textContent = t("reviewBanner", due);
     show("home");
@@ -272,8 +283,8 @@
 
   // ---------- Jeu ----------
   var MODES = {
-    recopie: { needs: function (w) { return true; }, min: 1 },
-    dictee: { needs: function (w) { return true; }, min: 1 },
+    recopie: { needs: function (w) { return inDictee(w); }, min: 1 },
+    dictee: { needs: function (w) { return inDictee(w); }, min: 1 },
     ecoute: { needs: function (w) { return true; }, min: 2 },
     image:  { needs: function (w) { return w.img || tr(w); }, min: 2 },
     sens:   { needs: function (w) { return tr(w) || w.img; }, min: 2 }
@@ -917,8 +928,9 @@
       rp.appendChild(el("p", "review-title", t("grownTitle")));
       game.grown.forEach(function (w) { rp.appendChild(answerCard(w)); });
     }
-    var sm = Progress.summary(words);
-    rp.appendChild(el("p", "results-sum", t("resultsProgress", sm.mastered, words.length, sm.due)));
+    var dw = dicteeWords();
+    var sm = Progress.summary(dw);
+    rp.appendChild(el("p", "results-sum", t("resultsProgress", sm.mastered, dw.length, sm.due)));
     show("results");
     if (stars >= 2) confetti(40);
   }
@@ -941,7 +953,8 @@
   var resetArmed = false;
 
   function renderProgress() {
-    var sm = Progress.summary(words);
+    var dw = dicteeWords();
+    var sm = Progress.summary(dw);
     var box = $("prog-summary");
     box.innerHTML = "";
     [["🌳", sm.mastered, "st_mastered"], ["🌿", sm.learning, "st_learning"], ["🔁", sm.due, "st_due"], ["·", sm.new, "st_new"]].forEach(function (c) {
@@ -950,7 +963,7 @@
       d.appendChild(el("span", "prog-lbl", t(c[2])));
       box.appendChild(d);
     });
-    $("prog-fill").style.width = (words.length ? sm.mastered / words.length * 100 : 0) + "%";
+    $("prog-fill").style.width = (dw.length ? sm.mastered / dw.length * 100 : 0) + "%";
     var rb = $("btn-review2");
     rb.textContent = sm.due ? t("reviewNow", sm.due) : t("nothingDue");
     rb.disabled = !sm.due;
@@ -959,18 +972,28 @@
     list.innerHTML = "";
     var rank = { due: 0, learning: 1, new: 2, mastered: 3 };
     words.slice().sort(function (a, b) {
+      // Les mots de lecture seule passent après les mots de dictée
+      var r = (inDictee(a) ? 0 : 1) - (inDictee(b) ? 0 : 1);
+      if (r) return r;
       var d = rank[Progress.status(a.ar)] - rank[Progress.status(b.ar)];
       return d || (((Progress.get(a.ar) || {}).box || 0) - ((Progress.get(b.ar) || {}).box || 0));
     }).forEach(function (w) {
       var p = Progress.get(w.ar);
       var st = Progress.status(w.ar);
-      var row = el("div", "prog-row " + st);
-      row.appendChild(el("span", "prog-plant", Progress.plant(w.ar)));
+      var dict = inDictee(w);
+      var row = el("div", "prog-row " + (dict ? st : "lecture"));
+      row.appendChild(el("span", "prog-plant", dict ? Progress.plant(w.ar) : "📖"));
       var word = el("div", "prog-word");
       word.appendChild(arSpan(w.ar, "prog-ar"));
       if (tr(w)) word.appendChild(el("span", "prog-tr", tr(w)));
       row.appendChild(word);
       var info = el("div", "prog-info");
+      if (!dict) {
+        info.appendChild(el("span", "word-tag lecture", t("tagLecture")));
+        row.appendChild(info);
+        list.appendChild(row);
+        return;
+      }
       var level = Math.min(p ? p.box : 0, Progress.MASTERED);
       info.appendChild(el("span", "prog-dots", "●".repeat(level) + "○".repeat(Progress.MASTERED - level)));
       var when = !p || !p.seen ? t("rowNew")
@@ -997,7 +1020,7 @@
   }
 
   function startReview() {
-    var due = Progress.order(Progress.dueWords(words));
+    var due = Progress.order(Progress.dueWords(dicteeWords()));
     if (!due.length) { renderHome(); return; }
     startGame("dictee", due);
   }
@@ -1171,11 +1194,12 @@
   }
 
   // ---------- Espace parents ----------
+  var DICTEE_MARK = /^(\*|✍️?)\s*/;
   function wordsToText(list) {
     return list.map(function (w) {
       var parts = [w.ar, w.fr || "", w.nl || "", w.img || ""];
       while (parts.length > 1 && !parts[parts.length - 1]) parts.pop();
-      return parts.join(" ; ");
+      return (w.dictee ? "* " : "") + parts.join(" ; ");
     }).join("\n");
   }
 
@@ -1184,6 +1208,9 @@
     var seen = {};
     text.split(/\r?\n/).forEach(function (line) {
       line = line.trim();
+      // « * » (ou ✍️) en début de ligne : le mot va aussi en dictée
+      var dictee = DICTEE_MARK.test(line);
+      line = line.replace(DICTEE_MARK, "").trim();
       if (!line) return;
       var parts = line.split(/\s*[;|\t]\s*/);
       var ar = (parts[0] || "").trim();
@@ -1192,6 +1219,7 @@
       if (seen[key]) return;
       seen[key] = true;
       var w = { ar: ar };
+      if (dictee) w.dictee = true;
       // Champs : français ; néerlandais ; emoji. Un champ sans lettre (emoji) est l'image,
       // ce qui garde compatible l'ancien format « arabe ; français ; emoji ».
       var texts = [];
@@ -1207,8 +1235,41 @@
     return out;
   }
 
+  // Pastilles sous la liste : 📖 lecture seule / ✍️ lecture + dictée. Un appui ajoute ou
+  // enlève le « * » au début de la ligne correspondante dans la zone de texte.
+  function renderFlags() {
+    var box = $("words-flags");
+    box.innerHTML = "";
+    var ta = $("words-text");
+    var lines = ta.value.split(/\r?\n/);
+    var any = lines.some(function (l) { return DICTEE_MARK.test(l.trim()); });
+    lines.forEach(function (line, i) {
+      var clean = line.trim().replace(DICTEE_MARK, "");
+      var ar = (clean.split(/\s*[;|\t]\s*/)[0] || "").trim();
+      if (!/[؀-ۿ]/.test(ar)) return;
+      var on = DICTEE_MARK.test(line.trim());
+      var b = el("button", "word-flag " + (on ? "dictee" : "lecture") + (any ? "" : " implicit"));
+      b.type = "button";
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.title = on ? t("tagDictee") : t("tagLecture");
+      b.appendChild(el("span", "word-flag-icon", on ? "✍️" : "📖"));
+      b.appendChild(arSpan(ar, "word-flag-ar"));
+      b.onclick = function () {
+        var ls = ta.value.split(/\r?\n/);
+        var l = ls[i].trim();
+        ls[i] = DICTEE_MARK.test(l) ? l.replace(DICTEE_MARK, "") : "* " + l;
+        ta.value = ls.join("\n");
+        $("edit-msg").textContent = t("flagsUnsaved");
+        renderFlags();
+      };
+      box.appendChild(b);
+    });
+    $("words-flags-note").textContent = any ? t("flagsNote") : t("flagsNoneNote");
+  }
+
   function openEditor() {
     $("words-text").value = wordsToText(words);
+    renderFlags();
     $("edit-msg").textContent = "";
     $("opt-harakat").checked = settings.requireHarakat;
     $("opt-hamza").checked = settings.hamzaTolerant;
@@ -1230,6 +1291,7 @@
     words = list;
     save(KEY_WORDS, words);
     $("words-text").value = wordsToText(words);
+    renderFlags();
     $("edit-msg").textContent = t("saved", words.length);
     renderRecList();
     return true;
@@ -1266,6 +1328,7 @@
       if (w.fr) o.fr = String(w.fr);
       if (w.nl) o.nl = String(w.nl);
       if (w.img) o.img = String(w.img);
+      if (w.dictee) o.dictee = true;
       return o;
     }) : [];
   }
@@ -1346,9 +1409,11 @@
   $("btn-save").onclick = function () { saveWords(); saveSettings(); };
   $("btn-reset").onclick = function () {
     $("words-text").value = wordsToText(window.DEFAULT_WORDS);
+    renderFlags();
     $("edit-msg").textContent = t("resetMsg");
   };
   $("btn-share").onclick = shareLink;
+  $("words-text").addEventListener("input", renderFlags);
   $("btn-test-voice").onclick = function () {
     saveSettings();
     var list = textToWords($("words-text").value);
