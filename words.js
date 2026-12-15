@@ -39,7 +39,7 @@ window.DEFAULT_WORDS = [
   { ar: "حُوتٌ", fr: "baleine", nl: "walvis", img: "🐋" },
   { ar: "فُطُورٌ", fr: "petit-déjeuner", nl: "ontbijt", img: "🥐" },
   { ar: "دَلِيلٌ", fr: "guide", nl: "gids", img: "🧭" },
-  { ar: "ظَرِيفٌ", fr: "gentil, aimable", nl: "vriendelijk", img: "🙂" },
+  { ar: "طَرِيفٌ", fr: "amusant", nl: "grappig", img: "😆" },
   { ar: "سَرِيرٌ", fr: "lit", nl: "bed", img: "🛏️" },
   { ar: "مَرِيضٌ", fr: "malade", nl: "ziek", img: "🤒" },
   { ar: "سَعِيدٌ", fr: "heureux", nl: "gelukkig", img: "😄" },
