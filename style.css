@@ -363,3 +363,16 @@ body { transition: background-color .3s, color .3s; }
 
 /* Gomme */
 .slate.erasing { cursor: none; }
+
+/* ---------- Lecture / dictée ---------- */
+.flags-title { margin: 14px 0 4px; font-size: 1.05rem; }
+.word-flags { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.word-flag {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 12px; cursor: pointer;
+  border-radius: 999px; border: 2px dashed var(--line); background: var(--card); color: var(--muted); font: inherit;
+}
+.word-flag .word-flag-ar { font-size: 1.5rem; line-height: 1.6; color: inherit; }
+.word-flag.dictee { border: 2px solid var(--ok); color: inherit; background: var(--card-soft); }
+.word-flag.implicit { border-style: dotted; }
+.word-tag { font-size: .85rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.prog-row.lecture { opacity: .75; border-style: dashed; border-color: var(--line); }

@@ -58,6 +58,11 @@ Bouton **✏️ Mes mots (parents)** sur l'accueil. Un mot par ligne :
 Format : `mot arabe ; français ; néerlandais ; emoji`. Seul le mot arabe est obligatoire, mais les jeux « image »
 et « sens » ont besoin d'une traduction ou d'un emoji. L'app affiche la traduction dans la langue choisie,
 ou l'autre si elle manque. L'ancien format `mot arabe ; français ; emoji` reste accepté.
+
+Tous les mots servent à la lecture (quiz). Une ligne qui commence par `*` marque un mot **de dictée** :
+seuls ces mots vont dans la dictée, « J'écris 3 fois », la révision et sont cochés d'avance sur la fiche à
+imprimer. On peut aussi toucher les pastilles 📖 / ✍️ sous la liste. Si aucun mot n'est marqué, tous vont
+en dictée (comme avant).
 La liste est enregistrée dans le navigateur. Le bouton **🔗 Copier un lien de partage** crée un lien
 qui ouvre l'application avec cette liste (pratique pour l'envoyer à un autre appareil).
 

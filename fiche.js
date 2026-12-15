@@ -19,6 +19,7 @@
       words: "Mots sur la fiche :",
       all: "Tout cocher",
       none: "Tout décocher",
+      dictee: "✍️ Mots de dictée",
       style: "Mots à repasser",
       dots: "Pointillés",
       grey: "Gris clair",
@@ -50,6 +51,7 @@
       words: "Woorden op het blad:",
       all: "Alles aanvinken",
       none: "Alles uitvinken",
+      dictee: "✍️ Dicteewoorden",
       style: "Woorden om over te trekken",
       dots: "Stippellijn",
       grey: "Lichtgrijs",
@@ -111,8 +113,12 @@
   var m = location.hash.match(/liste=([A-Za-z0-9_-]+)/);
   if (m) { try { words = decodeList(m[1]); } catch (e) { words = null; } }
   if (!words || !words.length) words = load(KEY_WORDS, null) || window.DEFAULT_WORDS || [];
-  words = words.map(function (w) { return { ar: String(w.ar), fr: w.fr || "", nl: w.nl || "", img: w.img || "" }; });
-  var selected = words.map(function () { return true; });
+  words = words.map(function (w) { return { ar: String(w.ar), fr: w.fr || "", nl: w.nl || "", img: w.img || "", dictee: !!w.dictee }; });
+  // Une fiche d'écriture prépare la dictée : on coche d'abord les mots marqués ✍️
+  // (tous les mots si aucun n'est marqué).
+  var hasFlags = words.some(function (w) { return w.dictee; });
+  function dicteeSelection() { return words.map(function (w) { return !hasFlags || w.dictee; }); }
+  var selected = dicteeSelection();
 
   function tr(w) { return lang === "nl" ? (w.nl || w.fr) : (w.fr || w.nl); }
 
@@ -255,6 +261,8 @@
     $("f-l-words").textContent = T.words;
     $("f-all").textContent = T.all;
     $("f-none").textContent = T.none;
+    $("f-dictee").textContent = T.dictee;
+    $("f-dictee").hidden = !hasFlags;
     $("f-l-style").textContent = T.style;
     var so = $("f-style").options;
     so[0].textContent = T.dots; so[1].textContent = T.grey; so[2].textContent = T.outline;
@@ -284,6 +292,7 @@
       var ar = el("span", "ar", w.ar);
       ar.lang = "ar"; ar.dir = "rtl";
       lab.appendChild(cb); lab.appendChild(ar);
+      if (hasFlags) lab.appendChild(el("span", "f-flag", w.dictee ? "✍️" : "📖"));
       box.appendChild(lab);
     });
 
@@ -317,6 +326,7 @@
     $(id).addEventListener("change", readOpts);
   });
   $("f-all").onclick = function () { selected = words.map(function () { return true; }); renderControls(); renderSheet(); };
+  $("f-dictee").onclick = function () { selected = dicteeSelection(); renderControls(); renderSheet(); };
   $("f-none").onclick = function () { selected = words.map(function () { return false; }); renderControls(); renderSheet(); };
   $("f-print").onclick = function () {
     if (!canPrint) { alert(T.noPrint); return; }
