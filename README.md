@@ -16,6 +16,8 @@ Petite application web pour aider les enfants à apprendre une liste de mots ara
 ### Écrire à la main ✍️ ou au clavier ⌨️
 
 Pour « J'écris 3 fois » et la dictée, l'enfant écrit par défaut **à la main sur une ardoise** (doigt, stylet ou souris).
+La main posée sur l'écran ne coupe pas le trait. Elle peut laisser une marque (bouton « Annuler ») ; avec un stylet, elle
+est presque toujours ignorée.
 Quand il a fini, l'app affiche le modèle à côté de son écriture et il indique lui-même (ou avec un parent)
 si c'est pareil, lettres et voyelles comprises. Pour « J'écris 3 fois », le bouton **👻 Pointillés** (une aide) affiche le mot
 en pointillés pour repasser dessus. Le bouton **⌨️ Clavier** passe au clavier arabe à l'écran, avec correction automatique.
@@ -35,8 +37,11 @@ Chaque mot est une petite plante qui grandit : 🌱 → 🌿 → 🪴 → 🌳 (
 - Un mot **raté** redescend au premier niveau, revient une fois à la fin de la partie, puis dès la partie suivante.
 - Réussi **avec de l'aide** (2e essai, « Voir le mot »), il descend d'un niveau.
 - Les quiz à choix sont plus faciles : ils ne rendent pas un mot acquis, mais un échec le fait redescendre.
+  Un quiz réussi ne change pas la date de révision : on peut faire un quiz avant la dictée.
 
-Chaque partie commence par les mots à revoir, puis les nouveaux. L'accueil affiche **« 🔁 N mots à revoir aujourd'hui »**
+Chaque partie d'écriture commence par les mots à revoir, puis les nouveaux. Un quiz mélange des mots ratés au
+dernier quiz (la moitié au plus) et ceux qui n'ont pas été vus depuis le plus longtemps : toute la liste passe, même en
+petites parties. L'accueil affiche **« 🔁 N mots à revoir aujourd'hui »**
 avec un bouton **Réviser**, et l'écran **📈 Mes progrès** montre chaque mot, son niveau, sa prochaine révision et
 son taux de réussite. Les progrès restent dans le navigateur de l'appareil (`localStorage`), comme la liste de mots.
 
@@ -72,7 +77,7 @@ La liste par défaut est dans [`words.js`](words.js).
 
 - **Exiger les voyelles (harakat)** pour la dictée (activé par défaut) ; « J'écris 3 fois » les exige toujours.
 - Accepter ا pour أ / إ / آ et ه pour ة (pour les plus jeunes).
-- Afficher ou non les voyelles dans les quiz, nombre de questions, vitesse et choix de la voix.
+- Afficher ou non les voyelles dans les quiz, nombre de questions (10 au départ), vitesse et choix de la voix.
 
 ## Fiche à imprimer 🖨️
 
@@ -88,7 +93,8 @@ Dans l'application Android, la WebView ne sait pas imprimer : le bouton devient
 
 ## Voix arabe
 
-La dictée utilise la synthèse vocale de l'appareil (langue `ar`). Si l'application signale qu'aucune voix arabe
+La dictée utilise la synthèse vocale de l'appareil (langue `ar`). Sans voix arabe ni enregistrement, un message le dit
+dans le jeu, et la dictée montre l'image et la traduction à la place du son. Si l'application signale qu'aucune voix arabe
 n'est trouvée :
 
 - **Windows** : ouvrir l'app dans **Microsoft Edge**, qui fournit des voix arabes « naturelles » (connexion

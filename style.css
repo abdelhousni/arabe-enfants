@@ -376,3 +376,30 @@ body { transition: background-color .3s, color .3s; }
 .word-flag.implicit { border-style: dotted; }
 .word-tag { font-size: .85rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
 .prog-row.lecture { opacity: .75; border-style: dashed; border-color: var(--line); }
+
+/* ---------- Pas de voix arabe (dans un jeu) ---------- */
+.silent-text { margin: 10px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--ko-bg); color: var(--ko-ink); font-size: 1rem; }
+
+#hand-tools { scroll-margin-bottom: 14px; }
+
+/* ---------- Écriture sur petit écran : tout tient sans faire défiler ---------- */
+@media (max-width: 600px), (max-height: 1000px) {
+  .writing .q-count { margin: 2px 0 4px; font-size: .9rem; }
+  .writing .prompt { padding: 8px 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; }
+  .writing .prompt-help { flex: 1 0 100%; order: 1; }
+  .writing .silent-note { display: contents; }
+  .writing .silent-text { flex: 1 0 100%; order: 2; margin: 4px 0 0; padding: 4px 8px; font-size: .92rem; }
+  .writing .prompt-ar.model, .writing #btn-peek, .writing .slots { order: 1; }
+  .writing .prompt.peeked .prompt-help { display: none; }
+  .writing .prompt > .speak-btn { width: 60px; height: 60px; font-size: 1.7rem; }
+  .writing .prompt-help { margin: 4px 0 0; font-size: .95rem; }
+  .writing .prompt-fr.small { margin: 2px 0 0; font-size: 1rem; }
+  .writing #btn-peek { padding: 4px 10px; }
+  .writing .prompt-ar.model { font-size: 2.2rem; line-height: 1.4; }
+  .writing .slots { margin-top: 2px; gap: 8px; }
+  .writing .slot { width: 32px; height: 32px; border-width: 2px; border-radius: 9px; font-size: 1rem; }
+  .writing .input-toggle { margin: 8px 0 6px; }
+  .writing .slate { height: clamp(150px, 30vh, 300px); }
+  .writing .hand-tools { gap: 6px; margin-top: 8px; }
+  .writing .hand-tools .btn { font-size: .92rem; padding: 6px 10px; }
+}
