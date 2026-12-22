@@ -8,7 +8,7 @@ window.DEFAULT_WORDS = [
   { ar: "تَدْرِيبٌ", fr: "entraînement", nl: "training", img: "🏋️", dictee: true },
   { ar: "تِلْمِيذٌ", fr: "élève", nl: "leerling", img: "🧑‍🎓", dictee: true },
   { ar: "تَنْظِيفٌ", fr: "nettoyage", nl: "schoonmaak", img: "🧹", dictee: true },
-  { ar: "تَشْدِيدٌ", fr: "renforcement", nl: "versterking", img: "💪", dictee: true },
+  { ar: "تَسْدِيدٌ", fr: "tir (au but)", nl: "schot (op doel)", img: "⚽", dictee: true },
   { ar: "تَبْرِيدٌ", fr: "refroidissement", nl: "koeling", img: "❄️", dictee: true },
   { ar: "مَنْصُورٌ", fr: "victorieux", nl: "zegevierend", img: "🏆" },
   { ar: "مَسْرُورٌ", fr: "content", nl: "blij", img: "😊" },

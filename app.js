@@ -9,7 +9,7 @@
     requireHarakat: true,
     hamzaTolerant: false,
     showHarakat: true,
-    count: 0,
+    count: 10,
     rate: 0.8,
     voiceURI: "",
     inputMode: "main",
@@ -38,7 +38,30 @@
     list = list || words;
     return list.filter(function (w) { return inDictee(w, list); });
   }
-  var settings = Object.assign({}, DEFAULT_SETTINGS, load(KEY_SETTINGS, {}));
+  var savedSettings = load(KEY_SETTINGS, {});
+  // « Toute la liste » était le réglage de départ quand la liste était courte. Il a pu être enregistré
+  // sans être choisi : on passe une seule fois à 10 questions. Un choix fait ensuite est respecté.
+  if (!savedSettings.countV2 && !savedSettings.count) delete savedSettings.count;
+  var settings = Object.assign({}, DEFAULT_SETTINGS, savedSettings, { countV2: true });
+
+  // L'ancienne liste d'exemple contenait تَشْدِيدٌ au lieu de تَسْدِيدٌ (le mot de la fiche). On corrige une seule
+  // fois les listes déjà enregistrées, et seulement si la ligne est restée exactement celle de l'exemple.
+  if (!settings.fixTasdid) {
+    settings.fixTasdid = true;
+    var good = window.DEFAULT_WORDS.filter(function (w) { return w.ar === "تَسْدِيدٌ"; })[0];
+    var fixed = false;
+    if (good && !words.some(function (w) { return w.ar === good.ar; })) {
+      words = words.map(function (w) {
+        if (w.ar !== "تَشْدِيدٌ" || w.fr !== "renforcement" || (w.nl && w.nl !== "versterking")) return w;
+        fixed = true;
+        var n = Object.assign({}, good);
+        if (w.dictee) n.dictee = true; else delete n.dictee;
+        return n;
+      });
+    }
+    if (fixed) save(KEY_WORDS, words);
+    save(KEY_SETTINGS, settings);
+  }
 
   // ---------- Langue de l'interface ----------
   function t(key) {
@@ -208,7 +231,7 @@
     updateTtsWarn();
   }
 
-  var voicesLoaded = false;
+  var voicesLoaded = !synth;
   if (synth) {
     synth.onvoiceschanged = function () { voicesLoaded = true; refreshVoices(); };
     // Certains navigateurs ne déclenchent jamais onvoiceschanged
@@ -218,6 +241,34 @@
   function updateTtsWarn() {
     var allRecorded = words.length && words.every(function (w) { return !!recUrls[recKey(w.ar)]; });
     $("tts-warn").hidden = !!arVoices.length || !voicesLoaded || allRecorded;
+    updateSilentNote();
+  }
+
+  // Vrai si on est sûr que ce mot ne peut pas être entendu (ni voix arabe, ni enregistrement)
+  function isSilent(w) { return voicesLoaded && !arVoices.length && !recUrls[recKey(w.ar)]; }
+
+  // Dans un jeu où il faut écouter : dit pourquoi on n'entend rien. En dictée, l'image et la
+  // traduction remplacent le son, pour que le jeu reste possible.
+  function updateSilentNote() {
+    var box = $("silent-note");
+    if (!box || !game) return;
+    var w = current();
+    var silent = !!w && isSilent(w);
+    box.hidden = !silent;
+    box.innerHTML = "";
+    if (!silent) return;
+    if (game.mode === "dictee" && (tr(w) || w.img)) {
+      box.appendChild(el("p", "prompt-fr small", (w.img ? w.img + " " : "") + tr(w)));
+    }
+    box.appendChild(el("p", "silent-text", t(game.mode === "ecoute" ? "silentChoose" : "silentWrite")));
+    if (isWriting(game.mode)) showDoneButton();
+  }
+
+  function addSilentNote(prompt) {
+    var box = el("div", "silent-note");
+    box.id = "silent-note";
+    prompt.appendChild(box);
+    updateSilentNote();
   }
 
   var currentAudio = null;
@@ -298,12 +349,14 @@
       alertBox(MODES[mode].min === 1 ? t("needOneWord") : t("needTwoWords"));
       return;
     }
-    // Les mots à revoir passent en premier (révision espacée), puis les nouveaux, puis les autres
-    var list = pool ? shuffle(eligible) : Progress.order(eligible);
-    var n = settings.count && !pool ? Math.min(settings.count, list.length) : list.length;
+    // Écriture : les mots à revoir passent en premier (révision espacée), puis les nouveaux, puis les autres.
+    // Quiz : des mots ratés au dernier quiz et ceux qu'on n'a pas vus depuis le plus longtemps, mélangés.
+    var n = settings.count && !pool ? Math.min(settings.count, eligible.length) : eligible.length;
+    var list = pool ? shuffle(eligible) : isWriting(mode) ? Progress.order(eligible) : Progress.quizPick(eligible, n);
     game = {
       mode: mode,
       items: list.slice(0, n),
+      planned: n, // au-delà : mots ratés qui reviennent en fin de partie
       choicesPool: words.filter(MODES[mode].needs),
       index: 0,
       score: 0,
@@ -334,7 +387,9 @@
 
     var prompt = $("prompt");
     prompt.innerHTML = "";
+    prompt.classList.remove("peeked");
     var isDictee = game.mode === "dictee" || game.mode === "recopie";
+    $("screen-game").classList.toggle("writing", isDictee);
     game.copies = 0;
     $("dictee-zone").hidden = !isDictee;
     $("choices").hidden = isDictee;
@@ -359,6 +414,7 @@
       slots.id = "slots";
       for (var i = 0; i < COPIES; i++) slots.appendChild(el("span", "slot", "✏️"));
       prompt.appendChild(slots);
+      addSilentNote(prompt);
       setTimeout(function () { speak(w.ar); }, 300);
     } else if (game.mode === "dictee" || game.mode === "ecoute") {
       var b = el("button", "speak-btn", "🔊");
@@ -366,6 +422,7 @@
       b.onclick = function () { speak(w.ar); };
       prompt.appendChild(b);
       prompt.appendChild(el("p", "prompt-help", isDictee ? t("help_dictee") : t("help_ecoute")));
+      addSilentNote(prompt);
       setTimeout(function () { speak(w.ar); }, 300);
     } else if (game.mode === "image") {
       if (w.img) prompt.appendChild(el("div", "prompt-img", w.img));
@@ -387,9 +444,9 @@
       slateReset();
       $("btn-ghost").hidden = game.mode !== "recopie";
       $("btn-hint2").hidden = game.mode === "recopie";
-      $("btn-listen2").hidden = game.mode === "recopie";
       var input = $("answer");
       input.value = "";
+      kbCaret = null;
       input.classList.remove("ok", "ko");
       $("btn-check").disabled = false;
       $("btn-hint").disabled = false;
@@ -398,6 +455,20 @@
     } else {
       renderChoices(w);
     }
+    window.scrollTo(0, 0);
+    if (isDictee) {
+      showDoneButton();
+      setTimeout(showDoneButton, 300); // après l'animation d'arrivée de l'écran
+    }
+  }
+
+  // Écran trop bas (téléphone couché…) : on descend jusqu'à l'ardoise et au bouton « J'ai fini »,
+  // car le doigt posé sur l'ardoise écrit et ne fait pas défiler la page.
+  function showDoneButton() {
+    if (!game || game.answered || slate.locked || settings.inputMode === "clavier") return;
+    if (!$("screen-game").classList.contains("active") || slate.strokes.length || activeStrokes().length) return;
+    var r = $("hand-tools").getBoundingClientRect();
+    if (r.bottom > window.innerHeight) $("hand-tools").scrollIntoView({ block: "end" });
   }
 
   function renderChoices(w) {
@@ -474,7 +545,7 @@
   function isWriting(mode) { return mode === "dictee" || mode === "recopie"; }
 
   function track(w, outcome) {
-    var r = Progress.record(w.ar, outcome, isWriting(game.mode));
+    var r = Progress.record(w.ar, outcome, isWriting(game.mode), game.index >= game.planned);
     if (r.mastered && game.grown.indexOf(w) < 0) game.grown.push(w);
   }
 
@@ -536,11 +607,14 @@
     if (!game.peeked) { game.peeked = true; game.attempt++; }
     $("model-word").hidden = false;
     $("btn-peek").hidden = true;
+    $("prompt").classList.add("peeked");
+    showDoneButton();
   }
   function hideModel() {
     if (!$("model-word")) return;
     $("model-word").hidden = true;
     $("btn-peek").hidden = false;
+    $("prompt").classList.remove("peeked");
     if (slate.ghost) { slate.ghost = false; $("btn-ghost").classList.remove("on"); }
   }
 
@@ -553,6 +627,7 @@
       game.copies++;
       hideModel();
       input.value = "";
+      kbCaret = null;
       input.classList.remove("ko");
       if (game.copies >= COPIES) {
         if (game.attempt > 0 && game.errors.indexOf(w) < 0) game.errors.push(w);
@@ -667,30 +742,50 @@
     buildKeyboard();
   }
 
+  // Place du curseur dans la réponse. Toucher une touche peut enlever le focus du champ :
+  // on retient donc le dernier endroit choisi (null = à la fin du mot).
+  var kbCaret = null;
+  function rememberCaret() {
+    var input = $("answer");
+    if (document.activeElement === input) kbCaret = [input.selectionStart, input.selectionEnd];
+  }
+  function caretRange() {
+    rememberCaret();
+    var n = $("answer").value.length;
+    return kbCaret ? [Math.min(kbCaret[0], n), Math.min(kbCaret[1], n)] : [n, n];
+  }
+
+  function showCaret(input, pos) {
+    try {
+      if (matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
+      input.setSelectionRange(pos, pos);
+    } catch (x) {}
+  }
+
   function typeChar(ch) {
     if (!game || game.answered) return;
     var input = $("answer");
-    var s = input.selectionStart, e = input.selectionEnd;
-    if (s == null || document.activeElement !== input) { s = e = input.value.length; }
+    var r = caretRange(), s = r[0], e = r[1];
     input.value = input.value.slice(0, s) + ch + input.value.slice(e);
     input.classList.remove("ko");
     var pos = s + ch.length;
-    try { input.setSelectionRange(pos, pos); } catch (x) {}
+    kbCaret = [pos, pos];
+    showCaret(input, pos);
   }
 
   function backspace() {
     if (!game || game.answered) return;
     var input = $("answer");
-    var s = input.selectionStart, e = input.selectionEnd;
-    if (s == null || document.activeElement !== input) { s = e = input.value.length; }
+    var r = caretRange(), s = r[0], e = r[1];
     if (s === e && s > 0) s--;
+    kbCaret = [s, s];
     input.value = input.value.slice(0, s) + input.value.slice(e);
     input.classList.remove("ko");
-    try { input.setSelectionRange(s, s); } catch (x) {}
+    showCaret(input, s);
   }
 
   // ----- Ardoise (écriture à la main) -----
-  var slate = { strokes: [], cur: null, locked: false, ghost: false, w: 0, h: 0, eraser: false, cursor: null, layer: null };
+  var slate = { strokes: [], active: {}, penAt: 0, locked: false, ghost: false, w: 0, h: 0, eraser: false, cursor: null, layer: null };
 
   // Gomme : un appui sur le bouton l'active pour un seul trait,
   // puis la main repasse au crayon dès que le doigt (ou le stylet) se lève.
@@ -722,7 +817,7 @@
 
   function slateReset() {
     slate.strokes = [];
-    slate.cur = null;
+    slate.active = {};
     slate.locked = false;
     $("hand-tools").hidden = false;
     $("compare").hidden = true;
@@ -783,7 +878,7 @@
     lc.strokeStyle = cssVar("--ink") || "#2d2a32";
     lc.lineCap = "round";
     lc.lineJoin = "round";
-    slate.strokes.concat(slate.cur ? [slate.cur] : []).forEach(function (st) {
+    slate.strokes.concat(activeStrokes()).forEach(function (st) {
       if (!st.length) return;
       lc.globalCompositeOperation = st.erase ? "destination-out" : "source-over";
       lc.lineWidth = st.width;
@@ -817,43 +912,78 @@
     return [e.clientX - r.left, e.clientY - r.top];
   }
 
+  // Traits en cours, un par doigt ou stylet : la main posée sur l'ardoise
+  // ne coupe donc pas le trait que l'enfant est en train de faire.
+  function activeStrokes() {
+    return Object.keys(slate.active).map(function (id) { return slate.active[id]; });
+  }
+
   function initSlate() {
     var c = $("slate");
+    var PEN_MS = 700; // après le stylet, on ignore les touchers (la main) pendant ce temps
+    function penSeen(e) { if (e.pointerType === "pen") slate.penAt = Date.now(); }
     c.addEventListener("pointerdown", function (e) {
       if (slate.locked || !game || game.answered) return;
       e.preventDefault();
+      penSeen(e);
+      if (e.pointerType === "touch") {
+        if (Date.now() - slate.penAt < PEN_MS || activeStrokes().some(function (st) { return st.pen; })) return;
+      } else if (e.pointerType === "pen") {
+        // le stylet arrive : ce que la main posée avant lui a commencé est oublié
+        slate.active = {};
+      }
       try { c.setPointerCapture(e.pointerId); } catch (x) {}
       // bout « gomme » d'un stylet (bouton 5) : gomme pour ce trait seulement
       var erase = slate.eraser || e.button === 5 || (e.buttons & 32) === 32;
-      slate.cur = [slatePoint(e)];
-      slate.cur.erase = erase;
-      slate.cur.width = erase ? eraserWidth() : Math.max(4, Math.min(8, slate.h / 32));
+      var st = slate.active[e.pointerId] = [slatePoint(e)];
+      st.pen = e.pointerType === "pen";
+      st.contact = Math.max(e.width || 0, e.height || 0);
+      // un autre doigt (ou la main) touche l'ardoise en même temps
+      if (activeStrokes().length > 1) activeStrokes().forEach(function (o) { o.shared = true; });
+      st.erase = erase;
+      st.width = erase ? eraserWidth() : Math.max(4, Math.min(8, slate.h / 32));
       slate.cursor = erase ? slatePoint(e) : null;
       slateDraw();
     });
     c.addEventListener("pointermove", function (e) {
-      if (!slate.cur) {
+      penSeen(e);
+      var st = slate.active[e.pointerId];
+      if (!st) {
         // survol à la souris ou au stylet : montre où la gomme va passer
         if (slate.eraser && e.pointerType !== "touch") { slate.cursor = slatePoint(e); slateDraw(); }
         return;
       }
       e.preventDefault();
       var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-      (evs.length ? evs : [e]).forEach(function (ev) { slate.cur.push(slatePoint(ev)); });
-      if (slate.cur.erase) slate.cursor = slatePoint(e);
+      (evs.length ? evs : [e]).forEach(function (ev) { st.push(slatePoint(ev)); });
+      st.contact = Math.max(st.contact, e.width || 0, e.height || 0);
+      if (st.erase) slate.cursor = slatePoint(e);
       slateDraw();
     });
-    function end() {
-      if (!slate.cur) return;
-      slate.strokes.push(slate.cur);
-      slate.cur = null;
-      slate.cursor = null;
-      if (slate.eraser) setEraser(false); else slateDraw();
+    // La paume : un contact bien plus large qu'un doigt, ou une trace presque sans mouvement
+    var PALM_PX = 60, STILL_PX = 12;
+    function isWide(st) { return !st.pen && st.contact >= PALM_PX; }
+    function isStill(st) {
+      return st.every(function (p) { return Math.abs(p[0] - st[0][0]) < STILL_PX && Math.abs(p[1] - st[0][1]) < STILL_PX; });
+    }
+
+    function end(e) {
+      penSeen(e);
+      var st = slate.active[e.pointerId];
+      if (!st) return;
+      delete slate.active[e.pointerId];
+      // pointercancel : l'appareil interrompt les contacts, souvent à cause de la paume. Il peut aussi
+      // interrompre le doigt qui écrit : on ne retire donc que ce qui ressemble à une paume.
+      var cancelled = e.type === "pointercancel";
+      var palm = cancelled ? isWide(st) || isStill(st) : st.shared && isWide(st);
+      if (!palm) slate.strokes.push(st);
+      if (st.erase) slate.cursor = null;
+      if (st.erase && slate.eraser && !palm) setEraser(false); else slateDraw();
     }
     c.addEventListener("pointerup", end);
     c.addEventListener("pointercancel", end);
     c.addEventListener("pointerleave", function () {
-      if (!slate.cur && slate.cursor) { slate.cursor = null; slateDraw(); }
+      if (!activeStrokes().length && slate.cursor) { slate.cursor = null; slateDraw(); }
     });
     if (window.ResizeObserver) new ResizeObserver(slateResize).observe(c);
     window.addEventListener("resize", slateResize);
@@ -1396,6 +1526,10 @@
       if (game && game.answered) goNext(); else checkDictee();
     }
   });
+  // Une touche du clavier à l'écran ne doit pas enlever le curseur du champ
+  $("keyboard").addEventListener("mousedown", function (e) { e.preventDefault(); });
+  document.addEventListener("selectionchange", rememberCaret);
+  ["select", "keyup", "click", "input"].forEach(function (n) { $("answer").addEventListener(n, rememberCaret); });
   $("answer").addEventListener("input", function () { $("answer").classList.remove("ko"); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && game && game.answered && document.activeElement !== $("answer") &&
@@ -1427,7 +1561,7 @@
   $("tog-clavier").onclick = function () { setInputMode("clavier"); };
   $("btn-undo").onclick = function () { if (!slate.locked) { slate.strokes.pop(); slateDraw(); } };
   $("btn-eraser").onclick = function () { if (!slate.locked) setEraser(!slate.eraser); };
-  $("btn-clear").onclick = function () { if (!slate.locked) { slate.strokes = []; slateDraw(); } };
+  $("btn-clear").onclick = function () { if (!slate.locked) { slate.strokes = []; slate.active = {}; setEraser(false); } };
   $("btn-ghost").onclick = function () { if (!slate.ghost) peek(); slate.ghost = !slate.ghost; $("btn-ghost").classList.toggle("on", slate.ghost); slateDraw(); };
   $("btn-hint2").onclick = showHint;
   $("btn-listen2").onclick = function () { speak(current().ar); };

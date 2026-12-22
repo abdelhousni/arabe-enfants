@@ -7,6 +7,8 @@
 // - Raté : il redescend au niveau 1 et revient dès la prochaine partie.
 // - Réussi avec de l'aide (2e essai, « voir le mot ») : il descend d'un niveau.
 // - Les quiz à choix (plus faciles) ne font pas monter au-delà du niveau 1, mais un échec fait redescendre.
+//   Un quiz réussi (même au 2e essai) ne change jamais la date de révision d'un mot déjà vu : sinon l'écriture faite juste
+//   après ne compterait plus. L'ordre des quiz a son propre suivi (quizAt, quizKo).
 // Les données restent dans le navigateur de l'appareil (localStorage).
 window.Progress = (function () {
   "use strict";
@@ -36,13 +38,15 @@ window.Progress = (function () {
 
   // outcome : "perfect" (du premier coup), "help" (réussi avec aide), "fail" (raté)
   // writing : true pour la dictée et « J'écris 3 fois » (seuls modes qui rendent un mot acquis)
-  function record(ar, outcome, writing) {
+  // again : le mot raté revient en fin de partie (juste après la réponse, cela ne prouve rien)
+  function record(ar, outcome, writing, again) {
     var k = key(ar);
     var p = data[k] || { box: 0, seen: 0, ok: 0, ko: 0, due: today(), promo: -1 };
     var d = today();
     var before = p.box;
     p.seen++;
     p.last = Date.now();
+    if (!writing && !again) { p.quizAt = p.last; p.quizKo = outcome !== "perfect"; }
     if (outcome === "fail") {
       p.ko++;
       p.box = 1;
@@ -51,8 +55,11 @@ window.Progress = (function () {
     } else if (outcome === "help") {
       p.ok++;
       p.box = Math.max(1, p.box - 1);
-      p.due = d + INTERVAL_DAYS[p.box];
-      p.promo = d;
+      // En quiz, l'écriture du jour doit encore pouvoir compter : on ne touche pas à la date
+      if (writing || before === 0) {
+        p.due = d + INTERVAL_DAYS[p.box];
+        p.promo = d;
+      }
     } else {
       p.ok++;
       var isDue = p.due <= d;
@@ -63,10 +70,7 @@ window.Progress = (function () {
       } else if (p.box === 0) {
         p.box = 1;
         p.due = d + INTERVAL_DAYS[1];
-      } else if (!writing && p.box > 1 && isDue) {
-        // Un quiz réussi ne fait pas grandir, mais repousse un peu la révision
-        p.due = d + 1;
-      } else if (isDue && p.promo === d) {
+      } else if (writing && isDue && p.promo === d) {
         p.due = d + INTERVAL_DAYS[p.box];
       }
     }
@@ -93,7 +97,27 @@ window.Progress = (function () {
     return p ? Math.max(0, p.due - today()) : 0;
   }
 
-  // Ordre d'une partie : d'abord les mots à revoir (les plus faibles en premier),
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var x = a[i]; a[i] = a[j]; a[j] = x;
+    }
+    return a;
+  }
+
+  // Mots d'un quiz de n questions : au plus la moitié de mots ratés au dernier quiz, puis ceux jamais vus
+  // en quiz et ceux vus il y a le plus longtemps. Toute la liste passe ainsi, même en petites parties.
+  // Le choix est ensuite mélangé, pour que l'enfant n'apprenne pas l'ordre.
+  function quizPick(list, n) {
+    var sorted = shuffle(list.slice()).sort(function (x, y) {
+      return ((get(x.ar) || {}).quizAt || 0) - ((get(y.ar) || {}).quizAt || 0);
+    });
+    var missed = sorted.filter(function (w) { return (get(w.ar) || {}).quizKo; }).slice(0, Math.floor(n / 2));
+    var rest = sorted.filter(function (w) { return missed.indexOf(w) < 0; });
+    return shuffle(missed.concat(rest).slice(0, n));
+  }
+
+  // Ordre d'une partie d'écriture : d'abord les mots à revoir (les plus faibles en premier),
   // puis les nouveaux, puis les autres. Mélangé à l'intérieur de chaque groupe.
   function order(list) {
     var groups = { due: [], new: [], other: [] };
@@ -101,13 +125,6 @@ window.Progress = (function () {
       var s = status(w.ar);
       (s === "due" ? groups.due : s === "new" ? groups.new : groups.other).push(w);
     });
-    function shuffle(a) {
-      for (var i = a.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var x = a[i]; a[i] = a[j]; a[j] = x;
-      }
-      return a;
-    }
     function byBox(a) {
       return shuffle(a).sort(function (x, y) { return ((get(x.ar) || {}).box || 0) - ((get(y.ar) || {}).box || 0); });
     }
@@ -143,6 +160,7 @@ window.Progress = (function () {
     plant: plant,
     daysUntilDue: daysUntilDue,
     order: order,
+    quizPick: quizPick,
     dueWords: dueWords,
     summary: summary,
     reset: reset
