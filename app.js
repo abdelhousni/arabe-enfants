@@ -507,7 +507,20 @@
       b.onclick = function () { onChoice(b, opt === w); };
       box.appendChild(b);
     });
+    fitChoices();
   }
+
+  // Mots arabes trop longs pour leur case : on les réduit tous pareil (la taille ne doit pas donner d'indice)
+  function fitWords(words, padding) {
+    var all = Array.prototype.slice.call(words), k = 1;
+    all.forEach(function (s) { s.style.fontSize = ""; });
+    all.forEach(function (s) {
+      var room = s.parentNode.clientWidth - padding;
+      if (s.offsetWidth && room > 0) k = Math.min(k, room / s.offsetWidth);
+    });
+    if (k < 1) all.forEach(function (s) { s.style.fontSize = Math.floor(parseFloat(getComputedStyle(s).fontSize) * k) + "px"; });
+  }
+  function fitChoices() { fitWords(document.querySelectorAll("#choices .choice-ar"), 16); }
 
   function onChoice(btn, ok) {
     if (game.answered) return;
@@ -544,6 +557,7 @@
     f.innerHTML = "";
     f.appendChild(el("p", "fb-text", text));
     if (extraNode) f.appendChild(extraNode);
+    fitWords(f.querySelectorAll(".ac-ar"), 0);
   }
 
 
@@ -1129,6 +1143,7 @@
     var sm = Progress.summary(dw);
     rp.appendChild(el("p", "results-sum", t("resultsProgress", sm.mastered, dw.length, sm.due)));
     show("results");
+    fitWords(document.querySelectorAll("#screen-results .ac-ar"), 0);
     if (stars >= 2) Confetti.play(24, { from: $("stars") });
     if (stars === 3) Confetti.play(24, { from: $("stars") }); // champion : deux animations à la fois
   }
@@ -1610,6 +1625,10 @@
   ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-voice"].forEach(function (id) {
     $(id).addEventListener("change", saveSettings);
   });
+
+  // la place change (tablette tournée) ou la vraie police arabe arrive après la première question
+  window.addEventListener("resize", fitChoices);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitChoices);
 
   $("tog-main").onclick = function () { setInputMode("main"); };
   $("tog-clavier").onclick = function () { setInputMode("clavier"); };

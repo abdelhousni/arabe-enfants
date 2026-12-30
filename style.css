@@ -154,7 +154,7 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
 .prompt-fr { font-size: 1.6rem; font-weight: 600; margin: 6px 0 0; }
 .prompt-fr.small { font-size: 1.15rem; font-weight: 400; color: var(--muted); }
 .prompt-ar-wrap { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
-.prompt-ar { font-size: 3.4rem; line-height: 1.8; }
+.prompt-ar { font-size: 4rem; line-height: 1.6; }
 .prompt-ar.model { font-size: 4rem; }
 
 .slots { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
@@ -218,7 +218,7 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
   padding: 8px; color: var(--ink);
 }
 .choice:active { transform: translateY(3px); }
-.choice-ar { font-size: 2.3rem; line-height: 1.6; }
+.choice-ar { font-size: 3.5rem; line-height: 1.5; } /* réduite par fitChoices() si un mot est trop long */
 .choice-img { font-size: 2.3rem; }
 .choice-fr { font-size: 1.3rem; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
 .choice.ok { border-color: var(--ok); background: var(--ok-bg); opacity: 1; }
@@ -239,7 +239,7 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
 .ac-text { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 12px; min-width: 0; }
 .answer-card .speak-btn { flex: none; }
 .ac-img { font-size: 2rem; }
-.ac-ar { font-size: 2.2rem; line-height: 1.7; }
+.ac-ar { font-size: 3rem; line-height: 1.5; }
 .ac-fr { font-size: 1.1rem; color: var(--muted); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .hint { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .hint-img { font-size: 2rem; }
@@ -277,9 +277,8 @@ textarea {
   .key { height: 46px; font-size: 1.45rem; border-radius: 9px; }
   .kb-row { gap: 3px; }
   .keyboard { gap: 4px; }
-  .prompt-ar { font-size: 2.7rem; }
+  .prompt-ar { font-size: 3rem; }
   .prompt-ar.model { font-size: 3.2rem; }
-  .choice-ar { font-size: 1.9rem; }
   .btn { font-size: 1.05rem; padding: 10px 16px; }
 }
 
@@ -408,6 +407,11 @@ body { transition: background-color .3s, color .3s; }
   .writing .slate-wrap { height: clamp(150px, 30vh, 300px); }
   .writing .hand-tools { gap: 6px; margin-top: 8px; }
   .writing .hand-tools .btn { font-size: .92rem; padding: 6px 10px; }
+}
+
+/* Téléphone, debout ou couché : l'arabe des quiz un peu moins grand que sur tablette */
+@media (max-width: 520px), (max-height: 560px) {
+  .choice-ar, .ac-ar { font-size: 2.625rem; }
 }
 
 /* ---------- Quiz sur téléphone : l'image au-dessus du mot, pour que les longs mots tiennent ---------- */

@@ -26,6 +26,7 @@ en pointillés pour repasser dessus. Le bouton **⌨️ Clavier** passe au clavi
 
 Dans les trois quiz à choix, les mauvaises réponses sont les mots de la liste qui **ressemblent le plus** au bon mot
 (même forme, mêmes voyelles, lettres voisines comme ت / ث) : l'enfant doit vraiment lire, pas deviner.
+Les mots arabes y sont écrits en grand, pour bien voir les points et les voyelles.
 
 Chaque bonne réponse lance une petite animation tirée au hasard (étoiles, fruits, animaux… qui tombent, s'envolent ou
 éclatent). Elle s'arrête dès la question suivante, et ne se lance pas si l'appareil demande de réduire les animations.
