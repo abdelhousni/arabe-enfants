@@ -346,7 +346,9 @@
 
   function startGame(mode, pool) {
     var eligible = (pool || words).filter(MODES[mode].needs);
-    if (eligible.length < MODES[mode].min) {
+    var choices = words.filter(MODES[mode].needs);
+    // « Revoir mes erreurs » peut ne porter que sur un mot : les autres réponses viennent de toute la liste
+    if (!eligible.length || choices.length < MODES[mode].min) {
       alertBox(MODES[mode].min === 1 ? t("needOneWord") : t("needTwoWords"));
       return;
     }
@@ -358,7 +360,7 @@
       mode: mode,
       items: list.slice(0, n),
       planned: n, // au-delà : mots ratés qui reviennent en fin de partie
-      choicesPool: words.filter(MODES[mode].needs),
+      choicesPool: choices,
       index: 0,
       score: 0,
       errors: [],
