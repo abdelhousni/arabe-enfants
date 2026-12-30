@@ -8,6 +8,7 @@
  *   Confetti.play(14, { from: el })   « el » : d'où part le bouquet, quand ce mouvement est tiré
  *   Confetti.play(14, { theme: "mer", move: "envol" })   choisir soi-même (pour un essai)
  *   Confetti.small(el)                quelques éclats tout près de « el »
+ *   Confetti.enabled = false          plus d'animation (réglage des parents)
  *   Confetti.stop()                   tout enlever tout de suite
  */
 (function () {
@@ -83,7 +84,7 @@
   };
 
   function box() { return document.getElementById("confetti"); }
-  function reduced() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+  function off() { return !window.Confetti.enabled || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
 
   // Tire un nom au hasard, jamais le même que la fois d'avant
   var last = {};
@@ -118,7 +119,7 @@
   }
 
   function play(n, opts) {
-    if (reduced()) return;
+    if (off()) return;
     opts = opts || {};
     var theme = opts.theme || pick("theme", Object.keys(THEMES));
     var move = opts.move || pick("move", Object.keys(MOVES));
@@ -133,7 +134,7 @@
 
   function small(node) {
     var c = center(node);
-    if (!c || reduced()) return;
+    if (!c || off()) return;
     var icons = THEMES[pick("theme", Object.keys(THEMES))];
     for (var i = 0; i < 5; i++) {
       (function (a) {
@@ -147,5 +148,5 @@
 
   function stop() { box().textContent = ""; }
 
-  window.Confetti = { play: play, small: small, stop: stop };
+  window.Confetti = { play: play, small: small, stop: stop, enabled: true };
 })();

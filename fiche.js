@@ -129,7 +129,10 @@
 
   // ---------- Feuille ----------
   var SVGNS = "http://www.w3.org/2000/svg";
-  var FONT = '"Noto Naskh Arabic", "Amiri", "Geeza Pro", "Arial", serif';
+  // police choisie dans les réglages de l'app ; l'application Android l'envoie dans l'adresse (&police=...)
+  var fontId = (location.hash.match(/police=(\w+)/) || [])[1] || appSettings.arFont;
+  var FONT = ArFonts.stack(fontId);
+  document.documentElement.style.setProperty("--ar-font", FONT);
   var BASE_SIZE = { 2: 56, 3: 46, 4: 38 };
 
   function cellSvg(text, kind) {
@@ -153,27 +156,44 @@
       } else if (kind === "grey") {
         t.setAttribute("fill", "#c4c4c4");
       } else {
-        t.setAttribute("fill", "none");
+        // contour dessiné d'abord, puis l'intérieur en blanc : pas de traits croisés là où les lettres se rejoignent
+        t.setAttribute("fill", "#fff");
+        t.setAttribute("paint-order", "stroke");
         t.setAttribute("stroke", kind === "outline" ? "#9a9a9a" : "#555");
-        t.setAttribute("stroke-width", kind === "outline" ? "0.9" : "1.3");
+        t.setAttribute("stroke-width", kind === "outline" ? "1.8" : "2.6");
         t.setAttribute("stroke-linecap", "round");
         t.setAttribute("stroke-linejoin", "round");
-        if (kind === "dots") t.setAttribute("stroke-dasharray", "0.1 2.3");
+        if (kind === "dots") t.setAttribute("stroke-dasharray", "0.1 3.2");
       }
-      svg.appendChild(t);
+      svg.insertBefore(t, kind === "model" || kind === "grey" ? null : line); // la ligne reste visible dans les lettres
     }
     return svg;
   }
 
+  // Taille commune : les voyelles du haut et les lettres qui descendent doivent tenir dans la case, dans chaque police
+  function sheetSize(texts) {
+    var size = BASE_SIZE[opts.per] || 46;
+    var ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = "500 100px " + FONT;
+    texts.forEach(function (t) {
+      var m = ctx.measureText(t.textContent), h = t.parentNode.parentNode.clientHeight;
+      // la ligne est à 68 % de la hauteur ; on garde un peu de marge
+      if (m.actualBoundingBoxAscent > 0) size = Math.min(size, 100 * h * 0.66 / m.actualBoundingBoxAscent);
+      if (m.actualBoundingBoxDescent > 0) size = Math.min(size, 100 * h * 0.3 / m.actualBoundingBoxDescent);
+    });
+    return Math.floor(size);
+  }
+
   // Réduit la taille des mots trop longs pour qu'ils tiennent dans leur case
   function fitTexts() {
-    document.querySelectorAll(".wb-cell text").forEach(function (t) {
+    var texts = document.querySelectorAll(".wb-cell text"), base = sheetSize(texts);
+    texts.forEach(function (t) {
       var w = t.parentNode.parentNode.clientWidth;
-      t.setAttribute("font-size", BASE_SIZE[opts.per] || 46);
+      t.setAttribute("font-size", base);
       var len = 0;
       try { len = t.getComputedTextLength(); } catch (e) { return; }
       var max = w * 0.86;
-      if (len > max && len > 0) t.setAttribute("font-size", Math.floor((BASE_SIZE[opts.per] || 46) * max / len));
+      if (len > max && len > 0) t.setAttribute("font-size", Math.floor(base * max / len));
     });
   }
 
@@ -308,7 +328,7 @@
 
   function updateOpenLink() {
     var list = words.filter(function (w, i) { return selected[i]; });
-    $("f-open").href = SITE_URL + "#liste=" + encodeList(list.length ? list : words);
+    $("f-open").href = SITE_URL + "#liste=" + encodeList(list.length ? list : words) + "&police=" + ArFonts.get(fontId).id;
   }
 
   function readOpts() {

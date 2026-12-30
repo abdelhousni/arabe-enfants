@@ -10,7 +10,8 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="theme-m3.css">
 </head>
@@ -65,6 +66,7 @@
         <span id="word-count"></span>
         <button class="link-btn" id="btn-progress" data-i18n="progressBtn">📈 Mes progrès</button>
         <button class="link-btn" id="btn-edit" data-i18n="myWords">✏️ Mes mots (parents)</button>
+        <button class="link-btn" id="btn-settings" data-i18n="settingsTitle">⚙️ Réglages</button>
         <a class="link-btn" href="fiche.html" data-i18n="printSheet">🖨️ Fiche à imprimer</a>
       </div>
       <p class="warn" id="tts-warn" data-i18n="ttsWarn" hidden></p>
@@ -189,7 +191,24 @@
       <div class="rec-list" id="rec-list"></div>
       <p class="edit-msg" id="rec-msg"></p>
 
-      <h2 data-i18n="settingsTitle">⚙️ Réglages</h2>
+      <h2 id="settings-title" data-i18n="settingsTitle">⚙️ Réglages</h2>
+      <h3 data-i18n="displayTitle">🎨 Affichage</h3>
+      <div class="settings">
+        <div role="radiogroup" aria-labelledby="opt-font-title">
+          <span id="opt-font-title" data-i18n="opt_font">Police arabe</span>
+          <div class="font-choices" id="opt-font"></div>
+        </div>
+        <label><span data-i18n="opt_size">Taille de l'arabe dans les quiz</span>
+          <select id="opt-size">
+            <option value="petite" data-i18n="opt_size_s">Petite</option>
+            <option value="normale" data-i18n="opt_size_m">Normale</option>
+            <option value="grande" data-i18n="opt_size_l">Grande</option>
+          </select>
+          <span class="size-sample" id="size-sample" aria-hidden="true"></span>
+        </label>
+        <label><input type="checkbox" id="opt-confetti" checked> <span data-i18n="opt_confetti">Animation quand la réponse est juste</span></label>
+      </div>
+      <h3 data-i18n="gamesTitle">🎮 Jeux et voix</h3>
       <div class="settings">
         <label><span data-i18n="opt_input">Façon d'écrire (« J'écris 3 fois » et dictée)</span>
           <select id="opt-input">
@@ -228,6 +247,7 @@
   <script src="words.js"></script>
   <script src="progress.js"></script>
   <script src="confetti.js"></script>
+  <script src="fonts.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -13,6 +13,9 @@
     rate: 0.8,
     voiceURI: "",
     inputMode: "main",
+    arFont: "livre",     // fonts.js
+    arSize: "normale",   // AR_SIZES
+    confetti: true,
     lang: /^nl/i.test(navigator.language || "") ? "nl" : "fr",
     theme: "auto"
   };
@@ -100,7 +103,7 @@
     rebuildKeyboard();
     refreshVoices();
     if ($("screen-home").classList.contains("active")) renderHome();
-    if ($("screen-edit").classList.contains("active")) renderRecList();
+    if ($("screen-edit").classList.contains("active")) { renderRecList(); renderFontChoices(); }
     if ($("screen-progress").classList.contains("active")) renderProgress();
     renderVersion();
   }
@@ -520,7 +523,10 @@
     });
     if (k < 1) all.forEach(function (s) { s.style.fontSize = Math.floor(parseFloat(getComputedStyle(s).fontSize) * k) + "px"; });
   }
-  function fitChoices() { fitWords(document.querySelectorAll("#choices .choice-ar"), 16); }
+  function fitChoices() {
+    fitWords(document.querySelectorAll("#choices .choice-ar"), 16);
+    fitWords(document.querySelectorAll(".prompt-ar-wrap .prompt-ar"), 0);
+  }
 
   function onChoice(btn, ok) {
     if (game.answered) return;
@@ -922,6 +928,31 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.setTransform(k * v.s, 0, 0, k * v.s, k * v.x, k * v.y);
+    // modèle en pointillés (recopie)
+    if (slate.ghost && game && game.mode === "recopie") {
+      // la hauteur de l'alif règle la taille : dans toutes les polices, il arrive presque à la ligne du haut
+      var family = ArFonts.stack(settings.arFont);
+      ctx.font = "700 100px " + family;
+      var alif = ctx.measureText("ا").actualBoundingBoxAscent || 60, wide = ctx.measureText(current().ar).width || 1;
+      ctx.font = "700 " + 100 * Math.min(lines.gap * 0.8 / alif, W * 0.8 / wide) + "px " + family;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.direction = "rtl";
+      ctx.setLineDash([3, 4]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = cssVar("--slate-ghost") || "#b9b2a8";
+      ctx.fillStyle = cssVar("--slate-ghost-fill") || "rgba(0,0,0,0.05)";
+      ctx.strokeText(current().ar, W / 2, lines.base);
+      // on vide l'intérieur des lettres : il ne reste que leur contour, sans traits croisés là où elles se rejoignent
+      ctx.globalCompositeOperation = "destination-out";
+      var pale = ctx.fillStyle;
+      ctx.fillStyle = "#000";
+      ctx.fillText(current().ar, W / 2, lines.base);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = pale;
+      ctx.fillText(current().ar, W / 2, lines.base);
+      ctx.setLineDash([]);
+    }
     // lignes de cahier, d'un bord à l'autre de l'ardoise
     var x1 = (10 - v.x) / v.s, x2 = (slate.w - 10 - v.x) / v.s;
     [[lines.top, "--slate-line", 1.5, [7, 6]], [lines.base, "--slate-base", 3, []]].forEach(function (l) {
@@ -931,21 +962,6 @@
       ctx.beginPath(); ctx.moveTo(x1, l[0]); ctx.lineTo(x2, l[0]); ctx.stroke();
     });
     ctx.setLineDash([]);
-    // modèle en pointillés (recopie)
-    if (slate.ghost && game && game.mode === "recopie") {
-      var size = Math.min(lines.gap * 1.31, W / Math.max(2.5, Array.from(stripHarakat(current().ar)).length * 0.62));
-      ctx.font = "700 " + size + "px 'Noto Naskh Arabic', 'Amiri', serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "alphabetic";
-      ctx.direction = "rtl";
-      ctx.setLineDash([3, 4]);
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = cssVar("--slate-ghost") || "#b9b2a8";
-      ctx.fillStyle = cssVar("--slate-ghost-fill") || "rgba(0,0,0,0.05)";
-      ctx.fillText(current().ar, W / 2, lines.base);
-      ctx.strokeText(current().ar, W / 2, lines.base);
-      ctx.setLineDash([]);
-    }
     // traits de l'enfant, sur un calque à part pour que la gomme
     // n'efface ni les lignes du cahier ni le modèle en pointillés
     var L = slate.layer;
@@ -1466,6 +1482,59 @@
     $("words-flags-note").textContent = any ? t("flagsNote") : t("flagsNoneNote");
   }
 
+  // ----- Affichage : police et taille de l'arabe, animation -----
+  var AR_SIZES = { petite: 0.75, normale: 1, grande: 1.25 };
+
+  function applyDisplay() {
+    var root = document.documentElement.style;
+    root.setProperty("--ar-font", ArFonts.stack(settings.arFont));
+    root.setProperty("--ar-scale", AR_SIZES[settings.arSize] || 1);
+    Confetti.enabled = settings.confetti !== false;
+    // on charge d'avance la police des mots et la graisse du modèle de l'ardoise
+    if (document.fonts && document.fonts.load) ["400", "700"].forEach(function (w) {
+      document.fonts.load(w + ' 40px "' + ArFonts.get(settings.arFont).family + '"', "ا").catch(function () {});
+    });
+  }
+  function fitSamples() {
+    fitWords(document.querySelectorAll("#opt-font .font-sample"), 16);
+    fitWords(document.querySelectorAll("#size-sample .choice-ar"), 16);
+  }
+
+  // Une case par police, avec un mot de la liste écrit dans cette police ; et ce mot à la taille des quiz
+  function renderFontChoices() {
+    var box = $("opt-font");
+    box.innerHTML = "";
+    var sample = (dicteeWords()[0] || words[0] || window.DEFAULT_WORDS[0]).ar;
+    ArFonts.list.forEach(function (f) {
+      var l = el("label", "font-choice");
+      var r = el("input");
+      r.type = "radio"; r.name = "opt-font"; r.value = f.id;
+      r.checked = f === ArFonts.get(settings.arFont);
+      r.onchange = saveSettings;
+      var s = arSpan(sample, "font-sample");
+      s.style.fontFamily = ArFonts.stack(f.id);
+      var name = el("span", "font-name");
+      name.appendChild(r);
+      name.appendChild(document.createTextNode(t("font_" + f.id)));
+      l.appendChild(s);
+      l.appendChild(name);
+      box.appendChild(l);
+    });
+    $("size-sample").innerHTML = "";
+    $("size-sample").appendChild(arSpan(sample, "choice-ar"));
+    fitSamples();
+  }
+
+  function openSettings() {
+    openEditor();
+    $("settings-title").scrollIntoView();
+    // les polices qui arrivent changent la hauteur de la liste au-dessus : on se replace, sauf si le parent a déjà bougé
+    var y = window.scrollY;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+      if ($("screen-edit").classList.contains("active") && window.scrollY === y) $("settings-title").scrollIntoView();
+    });
+  }
+
   function openEditor() {
     $("words-text").value = wordsToText(words);
     renderFlags();
@@ -1476,9 +1545,12 @@
     $("opt-count").value = String(settings.count);
     $("opt-rate").value = String(settings.rate);
     $("opt-input").value = settings.inputMode === "clavier" ? "clavier" : "main";
+    $("opt-size").value = AR_SIZES[settings.arSize] ? settings.arSize : "normale";
+    $("opt-confetti").checked = settings.confetti !== false;
     refreshVoices();
     renderRecList();
     show("edit");
+    renderFontChoices();
   }
 
   function saveWords() {
@@ -1493,6 +1565,7 @@
     renderFlags();
     $("edit-msg").textContent = t("saved", words.length);
     renderRecList();
+    renderFontChoices(); // l'aperçu montre un mot de la liste
     return true;
   }
 
@@ -1504,7 +1577,13 @@
     settings.rate = parseFloat($("opt-rate").value) || 0.8;
     settings.voiceURI = $("opt-voice").value;
     settings.inputMode = $("opt-input").value;
+    var font = document.querySelector("#opt-font input:checked");
+    if (font) settings.arFont = font.value;
+    settings.arSize = $("opt-size").value;
+    settings.confetti = $("opt-confetti").checked;
     save(KEY_SETTINGS, settings);
+    applyDisplay();
+    fitSamples(); // l'aperçu suit la taille choisie
   }
 
   // Lien de partage : la liste est encodée dans l'adresse (#liste=...)
@@ -1608,6 +1687,7 @@
   });
 
   $("btn-edit").onclick = openEditor;
+  $("btn-settings").onclick = openSettings;
   $("btn-back").onclick = function () { recStop(); saveSettings(); renderHome(); };
   $("btn-save").onclick = function () { saveWords(); saveSettings(); };
   $("btn-reset").onclick = function () {
@@ -1622,13 +1702,16 @@
     var list = textToWords($("words-text").value);
     speak(list.length ? list[0].ar : "مَرْحَبًا");
   };
-  ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-voice"].forEach(function (id) {
+  ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-voice", "opt-size", "opt-confetti"].forEach(function (id) {
     $(id).addEventListener("change", saveSettings);
   });
 
-  // la place change (tablette tournée) ou la vraie police arabe arrive après la première question
-  window.addEventListener("resize", fitChoices);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitChoices);
+  // la place change (tablette tournée), ou une police arrive après l'affichage : on recalcule ce qui en dépend
+  function refit() { fitChoices(); fitSamples(); }
+  window.addEventListener("resize", refit);
+  if (document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener("loadingdone", function () { refit(); slateDraw(); });
+  }
 
   $("tog-main").onclick = function () { setInputMode("main"); };
   $("tog-clavier").onclick = function () { setInputMode("clavier"); };
@@ -1651,6 +1734,7 @@
   loadVersion();
   recLoadAll();
   initSlate();
+  applyDisplay();
   buildKeyboard();
   importFromHash();
   refreshVoices();
