@@ -20,6 +20,8 @@ for (const name of readdirSync(root, { withFileTypes: true })) {
   cpSync(join(root, name.name), join(out, name.name));
 }
 
+cpSync(join(root, "fonts"), join(out, "fonts"), { recursive: true }); // polices arabes, pour marcher sans internet
+
 // Capacitor (registerPlugin) et la voix arabe native d'Android
 cpSync(join(root, "node_modules/@capacitor/core/dist/capacitor.js"), join(out, "capacitor.js"));
 cpSync(join(here, "tts-shim.js"), join(out, "tts-shim.js"));

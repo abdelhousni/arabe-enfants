@@ -1,0 +1,45 @@
+/*
+ * Polices arabes de l'app et de la fiche, gardées dans fonts/ pour marcher sans internet.
+ * Un fichier n'est chargé que si la police est affichée. Licence libre SIL OFL 1.1 (fonts/OFL-*.txt).
+ * La liste proposée dans les réglages est dans fonts.js.
+ */
+@font-face {
+  font-family: "Noto Naskh Arabic"; font-weight: 500; font-display: swap;
+  src: url("fonts/noto-naskh-arabic-500.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: "Noto Naskh Arabic"; font-weight: 700; font-display: swap;
+  src: url("fonts/noto-naskh-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: "Amiri"; font-weight: 400; font-display: swap;
+  src: url("fonts/amiri-400.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: "Amiri"; font-weight: 700; font-display: swap;
+  src: url("fonts/amiri-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: "Noto Sans Arabic"; font-weight: 500; font-display: swap;
+  src: url("fonts/noto-sans-arabic-500.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: "Noto Sans Arabic"; font-weight: 700; font-display: swap;
+  src: url("fonts/noto-sans-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: "Baloo Bhaijaan 2"; font-weight: 500; font-display: swap;
+  src: url("fonts/baloo-bhaijaan-2-500.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: "Baloo Bhaijaan 2"; font-weight: 700; font-display: swap;
+  src: url("fonts/baloo-bhaijaan-2-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}

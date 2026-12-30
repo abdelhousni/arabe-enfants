@@ -81,6 +81,13 @@ La liste par défaut est dans [`words.js`](words.js).
 
 ### Réglages
 
+Bouton **⚙️ Réglages** sur l'accueil (ou en bas de « Mes mots »). Ils sont gardés sur l'appareil.
+
+- **Police arabe** : Livre (Noto Naskh Arabic), Classique (Amiri), Simple (Noto Sans Arabic) ou
+  Ronde (Baloo Bhaijaan 2). Elle sert partout, aussi pour le modèle de l'ardoise et la fiche à imprimer. Les polices
+  sont dans [`fonts/`](fonts), sous licence libre SIL OFL 1.1, et marchent sans internet.
+- **Taille de l'arabe dans les quiz** : petite, normale ou grande.
+- **Animation** quand la réponse est juste : oui ou non.
 - **Exiger les voyelles (harakat)** pour la dictée (activé par défaut) ; « J'écris 3 fois » les exige toujours.
 - Accepter ا pour أ / إ / آ et ه pour ة (pour les plus jeunes).
 - Afficher ou non les voyelles dans les quiz, nombre de questions (10 au départ), vitesse et choix de la voix.
@@ -174,8 +181,8 @@ Bon à savoir :
 
 Le site reste en ligne comme avant. En plus, GitHub construit automatiquement une application Android
 à chaque modification de `main` (workflow [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml)).
-L'app contient tous les fichiers : elle marche **sans internet** (sauf la police Google, remplacée hors ligne par
-la police arabe de la tablette).
+L'app contient tous les fichiers : elle marche **sans internet** (sauf les polices des
+textes en français et en néerlandais, Roboto et Fredoka, remplacées hors ligne par celle de la tablette).
 
 ### Installer sur la tablette
 

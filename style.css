@@ -87,8 +87,9 @@ body {
   min-height: 100vh;
 }
 
-.ar, [lang="ar"], .answer, textarea {
+.ar, [lang="ar"], .answer, textarea, .slate {
   font-family: var(--ar-font);
+  letter-spacing: 0; /* sinon les ligatures (لا, chadda + kasra) changent d'un écran à l'autre */
 }
 .ar { unicode-bidi: isolate; }
 
@@ -154,7 +155,7 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
 .prompt-fr { font-size: 1.6rem; font-weight: 600; margin: 6px 0 0; }
 .prompt-fr.small { font-size: 1.15rem; font-weight: 400; color: var(--muted); }
 .prompt-ar-wrap { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
-.prompt-ar { font-size: 4rem; line-height: 1.6; }
+.prompt-ar { font-size: calc(4rem * var(--ar-scale, 1)); line-height: 1.6; }
 .prompt-ar.model { font-size: 4rem; }
 
 .slots { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
@@ -218,7 +219,7 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
   padding: 8px; color: var(--ink);
 }
 .choice:active { transform: translateY(3px); }
-.choice-ar { font-size: 3.5rem; line-height: 1.5; } /* réduite par fitChoices() si un mot est trop long */
+.choice-ar { font-size: calc(3.5rem * var(--ar-scale, 1)); line-height: 1.5; } /* réduite par fitChoices() si un mot est trop long */
 .choice-img { font-size: 2.3rem; }
 .choice-fr { font-size: 1.3rem; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
 .choice.ok { border-color: var(--ok); background: var(--ok-bg); opacity: 1; }
@@ -239,7 +240,7 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
 .ac-text { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 12px; min-width: 0; }
 .answer-card .speak-btn { flex: none; }
 .ac-img { font-size: 2rem; }
-.ac-ar { font-size: 3rem; line-height: 1.5; }
+.ac-ar { font-size: calc(3rem * var(--ar-scale, 1)); line-height: 1.5; }
 .ac-fr { font-size: 1.1rem; color: var(--muted); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .hint { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .hint-img { font-size: 2rem; }
@@ -265,6 +266,19 @@ textarea {
 .settings label { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .settings input[type="checkbox"] { width: 22px; height: 22px; }
 .settings select { font-size: 1rem; padding: 4px; }
+.settings input[type="checkbox"] { flex: none; }
+.settings input[type="checkbox"] + span { flex: 1; } /* le texte reste à côté de sa case */
+#settings-title { scroll-margin-top: 80px; } /* sous la barre du haut */
+.font-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 8px; }
+.settings .font-choice {
+  flex-direction: column; flex-wrap: nowrap; justify-content: space-between; gap: 4px; min-width: 0; padding: 8px;
+  border: 2px solid var(--line); border-radius: 14px; text-align: center; cursor: pointer;
+}
+.font-choice:has(input:checked) { border-color: var(--primary); background: var(--info-bg); }
+.font-sample { font-size: 2.4rem; line-height: 1.6; white-space: nowrap; }
+.size-sample { flex: 1 0 100%; text-align: center; border: 1px dashed var(--line); border-radius: 14px; padding: 8px; }
+.font-name { display: flex; align-items: center; gap: 8px; }
+.font-name input { width: 22px; height: 22px; margin: 0; accent-color: var(--primary); }
 
 /* Animation de réussite (confetti.js) */
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
@@ -277,7 +291,7 @@ textarea {
   .key { height: 46px; font-size: 1.45rem; border-radius: 9px; }
   .kb-row { gap: 3px; }
   .keyboard { gap: 4px; }
-  .prompt-ar { font-size: 3rem; }
+  .prompt-ar { font-size: calc(3rem * var(--ar-scale, 1)); }
   .prompt-ar.model { font-size: 3.2rem; }
   .btn { font-size: 1.05rem; padding: 10px 16px; }
 }
@@ -411,7 +425,7 @@ body { transition: background-color .3s, color .3s; }
 
 /* Téléphone, debout ou couché : l'arabe des quiz un peu moins grand que sur tablette */
 @media (max-width: 520px), (max-height: 560px) {
-  .choice-ar, .ac-ar { font-size: 2.625rem; }
+  .choice-ar, .ac-ar { font-size: calc(2.625rem * var(--ar-scale, 1)); }
 }
 
 /* ---------- Quiz sur téléphone : l'image au-dessus du mot, pour que les longs mots tiennent ---------- */
