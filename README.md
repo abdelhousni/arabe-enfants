@@ -16,6 +16,8 @@ Petite application web pour aider les enfants à apprendre une liste de mots ara
 ### Écrire à la main ✍️ ou au clavier ⌨️
 
 Pour « J'écris 3 fois » et la dictée, l'enfant écrit par défaut **à la main sur une ardoise** (doigt, stylet ou souris).
+L'ardoise prend toute la place libre de l'écran, avec une ligne de base bien visible ; sur une tablette tournée en largeur,
+les boutons passent à côté. Si l'écran tourne pendant l'écriture, le dessin est gardé.
 La main posée sur l'écran ne coupe pas le trait. Elle peut laisser une marque (bouton « Annuler ») ; avec un stylet, elle
 est presque toujours ignorée.
 Quand il a fini, l'app affiche le modèle à côté de son écriture et il indique lui-même (ou avec un parent)
@@ -24,8 +26,12 @@ en pointillés pour repasser dessus. Le bouton **⌨️ Clavier** passe au clavi
 
 Dans les trois quiz à choix, les mauvaises réponses sont les mots de la liste qui **ressemblent le plus** au bon mot
 (même forme, mêmes voyelles, lettres voisines comme ت / ث) : l'enfant doit vraiment lire, pas deviner.
+Les mots arabes y sont écrits en grand, pour bien voir les points et les voyelles.
 
-À la fin : étoiles, score et liste des mots à revoir (bouton « Revoir mes erreurs »).
+Chaque bonne réponse lance une petite animation tirée au hasard (étoiles, fruits, animaux… qui tombent, s'envolent ou
+éclatent). Elle s'arrête dès la question suivante, et ne se lance pas si l'appareil demande de réduire les animations.
+
+À la fin : étoiles, nombre de mots trouvés et liste des mots à revoir (bouton « Revoir mes erreurs »).
 
 ## 📈 Suivi des progrès et révision des mots ratés
 

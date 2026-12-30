@@ -102,9 +102,8 @@ window.I18N = {
     res2: "Très bien ! 👏",
     res1: "Bon effort ! 💪",
     res0: "On continue à s'entraîner ! 🌱",
-    resultDetail: function (found, total, first, score) {
-      return found + " mot" + (found > 1 ? "s" : "") + " trouvé" + (found > 1 ? "s" : "") + " sur " + total +
-        " · " + first + " du premier coup · " + score + " point" + (score > 1 ? "s" : "");
+    resultDetail: function (found, total) {
+      return found + " mot" + (found > 1 ? "s" : "") + " trouvé" + (found > 1 ? "s" : "") + " sur " + total;
     },
     reviewTitle: "Les mots à revoir :",
     kbDel: "⌫ Effacer",
@@ -255,9 +254,7 @@ window.I18N = {
     res2: "Heel goed! 👏",
     res1: "Goed geprobeerd! 💪",
     res0: "We blijven oefenen! 🌱",
-    resultDetail: function (found, total, first, score) {
-      return found + " van de " + total + " woorden gevonden · " + first + " in één keer · " + score + (score === 1 ? " punt" : " punten");
-    },
+    resultDetail: function (found, total) { return found + " van de " + total + " woorden gevonden"; },
     reviewTitle: "Deze woorden nog oefenen:",
     kbDel: "⌫ Wissen",
     kbSpace: "spatie",

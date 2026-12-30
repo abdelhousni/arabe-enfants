@@ -319,6 +319,7 @@
     document.querySelectorAll(".screen").forEach(function (s) { s.classList.remove("active"); });
     $("screen-" + screen).classList.add("active");
     $("score-pill").hidden = screen !== "game";
+    Confetti.stop();
     window.scrollTo(0, 0);
   }
 
@@ -345,7 +346,9 @@
 
   function startGame(mode, pool) {
     var eligible = (pool || words).filter(MODES[mode].needs);
-    if (eligible.length < MODES[mode].min) {
+    var choices = words.filter(MODES[mode].needs);
+    // « Revoir mes erreurs » peut ne porter que sur un mot : les autres réponses viennent de toute la liste
+    if (!eligible.length || choices.length < MODES[mode].min) {
       alertBox(MODES[mode].min === 1 ? t("needOneWord") : t("needTwoWords"));
       return;
     }
@@ -357,10 +360,9 @@
       mode: mode,
       items: list.slice(0, n),
       planned: n, // au-delà : mots ratés qui reviennent en fin de partie
-      choicesPool: words.filter(MODES[mode].needs),
+      choicesPool: choices,
       index: 0,
       score: 0,
-      firstTry: 0,
       errors: [],
       requeued: {},
       grown: [],
@@ -375,6 +377,7 @@
   function current() { return game.items[game.index]; }
 
   function nextQuestion() {
+    Confetti.stop(); // rien ne doit tomber sur la question suivante
     game.attempt = 0;
     game.answered = false;
     var w = current();
@@ -390,6 +393,7 @@
     prompt.classList.remove("peeked");
     var isDictee = game.mode === "dictee" || game.mode === "recopie";
     $("screen-game").classList.toggle("writing", isDictee);
+    $("screen-game").classList.toggle("known", game.index > 0); // la consigne a déjà été lue
     game.copies = 0;
     $("dictee-zone").hidden = !isDictee;
     $("choices").hidden = isDictee;
@@ -471,6 +475,19 @@
     if (r.bottom > window.innerHeight) $("hand-tools").scrollIntoView({ block: "end" });
   }
 
+  // Écriture à la main : le message arrive sous les outils, parfois hors de l'écran. On descend jusqu'à lui,
+  // mais sans cacher le haut de l'ardoise (sauf si elle est à côté des outils : elle reste alors visible).
+  function showFeedback() {
+    showDoneButton();
+    if (settings.inputMode === "clavier" || $("feedback").hidden) return;
+    var down = $("feedback").getBoundingClientRect().bottom + 14 - window.innerHeight;
+    var sl = $("slate").getBoundingClientRect();
+    if (sl.bottom <= $("hand-tools").getBoundingClientRect().top) {
+      down = Math.min(down, sl.top - document.querySelector(".topbar").getBoundingClientRect().bottom - 6);
+    }
+    if (down > 0) window.scrollBy(0, down);
+  }
+
   function renderChoices(w) {
     var box = $("choices");
     box.innerHTML = "";
@@ -490,7 +507,20 @@
       b.onclick = function () { onChoice(b, opt === w); };
       box.appendChild(b);
     });
+    fitChoices();
   }
+
+  // Mots arabes trop longs pour leur case : on les réduit tous pareil (la taille ne doit pas donner d'indice)
+  function fitWords(words, padding) {
+    var all = Array.prototype.slice.call(words), k = 1;
+    all.forEach(function (s) { s.style.fontSize = ""; });
+    all.forEach(function (s) {
+      var room = s.parentNode.clientWidth - padding;
+      if (s.offsetWidth && room > 0) k = Math.min(k, room / s.offsetWidth);
+    });
+    if (k < 1) all.forEach(function (s) { s.style.fontSize = Math.floor(parseFloat(getComputedStyle(s).fontSize) * k) + "px"; });
+  }
+  function fitChoices() { fitWords(document.querySelectorAll("#choices .choice-ar"), 16); }
 
   function onChoice(btn, ok) {
     if (game.answered) return;
@@ -527,14 +557,18 @@
     f.innerHTML = "";
     f.appendChild(el("p", "fb-text", text));
     if (extraNode) f.appendChild(extraNode);
+    fitWords(f.querySelectorAll(".ac-ar"), 0);
   }
 
 
   function answerCard(w) {
     var c = el("div", "answer-card");
     if (w.img) c.appendChild(el("span", "ac-img", w.img));
-    c.appendChild(arSpan(w.ar, "ac-ar"));
-    if (tr(w)) c.appendChild(el("span", "ac-fr", tr(w)));
+    // le mot et sa traduction : sur une ligne, ou l'un sous l'autre si la place manque
+    var txt = el("span", "ac-text");
+    txt.appendChild(arSpan(w.ar, "ac-ar"));
+    if (tr(w)) txt.appendChild(el("span", "ac-fr", tr(w)));
+    c.appendChild(txt);
     var b = el("button", "speak-btn small", "🔊");
     b.setAttribute("aria-label", t("listenAria"));
     b.onclick = function () { speak(w.ar); };
@@ -554,14 +588,13 @@
     game.answered = true;
     track(w, game.attempt === 0 ? "perfect" : "help");
     var pts = game.attempt === 0 ? 2 : 1;
-    if (game.attempt === 0) game.firstTry++;
     game.score += pts;
     $("score").textContent = game.score;
     var bravo = t("bravo");
     feedback("ok", bravo[Math.floor(Math.random() * bravo.length)], answerCard(w));
     if (game.mode === "image" || game.mode === "sens") speak(w.ar);
-    confetti(game.attempt === 0 ? 14 : 6);
     endQuestion();
+    Confetti.play(game.attempt === 0 ? 16 : 7, { from: $("feedback") });
   }
 
   function failure(w) {
@@ -634,7 +667,7 @@
         success();
       } else {
         feedback("ok", t("goodMore", COPIES - game.copies));
-        confetti(4);
+        Confetti.small(slot);
       }
     } else {
       game.attempt++;
@@ -690,6 +723,7 @@
     hint.appendChild(el("span", null, txt));
     hint.appendChild(arSpan(Array.from(base)[0], "hint-ar"));
     feedback("info", t("hintTitle"), hint);
+    showFeedback();
   }
 
   // ----- Clavier arabe -----
@@ -785,7 +819,40 @@
   }
 
   // ----- Ardoise (écriture à la main) -----
-  var slate = { strokes: [], active: {}, penAt: 0, locked: false, ghost: false, w: 0, h: 0, eraser: false, cursor: null, layer: null };
+  var slate = { strokes: [], active: {}, penAt: 0, locked: false, ghost: false, w: 0, h: 0, fw: 0, fh: 0, box: null, eraser: false, cursor: null, layer: null };
+
+  // L'ardoise change de taille pendant l'écriture (tablette tournée, message affiché…). Les traits gardent
+  // les coordonnées de la feuille de départ (fw × fh) ; on dessine cette feuille agrandie ou réduite, avec
+  // ses lignes et son modèle, pour que rien ne soit coupé ni décalé. « box » est la partie à montrer : la
+  // feuille, plus ce que l'enfant a écrit à côté d'elle quand l'ardoise était plus large ou plus haute.
+  function slateView() {
+    var b = slate.box, s = Math.min(slate.w / b.w, slate.h / b.h);
+    return { s: s, x: (slate.w - b.w * s) / 2 - b.x * s, y: (slate.h - b.h * s) / 2 - b.y * s };
+  }
+
+  // À appeler juste avant un changement de taille : on ajoute à « box » les traits visibles jusque-là
+  function slateGrowBox() {
+    var b = slate.box;
+    if (!b) return;
+    var v = slateView(), x1 = b.x, y1 = b.y, x2 = b.x + b.w, y2 = b.y + b.h;
+    slate.strokes.concat(activeStrokes()).forEach(function (st) {
+      if (st.erase) return;
+      var m = st.width / 2 + 2;
+      st.forEach(function (p) {
+        // un doigt qui sort de l'ardoise continue son trait dehors : on s'arrête au bord
+        x1 = Math.min(x1, Math.max(p[0] - m, -v.x / v.s)); x2 = Math.max(x2, Math.min(p[0] + m, (slate.w - v.x) / v.s));
+        y1 = Math.min(y1, Math.max(p[1] - m, -v.y / v.s)); y2 = Math.max(y2, Math.min(p[1] + m, (slate.h - v.y) / v.s));
+      });
+    });
+    slate.box = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+  }
+
+  // Lignes du cahier : la ligne de base, où les lettres se posent, et la ligne du haut.
+  // L'écart est limité pour qu'une grande ardoise ne fasse pas écrire des lettres géantes.
+  function slateLines() {
+    var gap = Math.min(slate.fh * 0.32, slate.fw * 0.3, 170);
+    return { base: slate.fh * 0.62, top: slate.fh * 0.62 - gap, gap: gap };
+  }
 
   // Gomme : un appui sur le bouton l'active pour un seul trait,
   // puis la main repasse au crayon dès que le doigt (ou le stylet) se lève.
@@ -798,7 +865,8 @@
     slateDraw();
   }
 
-  function eraserWidth() { return Math.max(22, Math.min(48, slate.h / 7)); }
+  function eraserWidth() { return Math.max(22, Math.min(48, slate.fh / 7)); }
+  function penWidth() { return Math.max(4, Math.min(12, slateLines().gap / 11)); }
 
   function applyInputMode() {
     var main = settings.inputMode !== "clavier";
@@ -806,6 +874,7 @@
     $("kb-zone").hidden = main;
     $("tog-main").classList.toggle("on", main);
     $("tog-clavier").classList.toggle("on", !main);
+    $("screen-game").classList.toggle("by-hand", main); // l'ardoise prend toute la place libre (style.css)
     if (main) slateResize();
   }
 
@@ -828,35 +897,43 @@
   function slateResize() {
     var c = $("slate");
     var r = c.getBoundingClientRect();
-    if (!r.width) return;
+    if (!r.width || !r.height) return;
     var dpr = window.devicePixelRatio || 1;
+    slateGrowBox();
     slate.w = r.width; slate.h = r.height;
     c.width = Math.round(r.width * dpr);
     c.height = Math.round(r.height * dpr);
-    c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!slate.layer) slate.layer = document.createElement("canvas");
     slate.layer.width = c.width;
     slate.layer.height = c.height;
-    slate.layer.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
     slateDraw();
   }
 
   function slateDraw() {
     var c = $("slate");
     var ctx = c.getContext("2d");
-    var W = slate.w, H = slate.h;
-    if (!W) return;
-    ctx.clearRect(0, 0, W, H);
-    // lignes de cahier
-    ctx.strokeStyle = cssVar("--slate-line") || "#cfe3f7";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([]);
-    [0.3, 0.62].forEach(function (y) {
-      ctx.beginPath(); ctx.moveTo(10, H * y); ctx.lineTo(W - 10, H * y); ctx.stroke();
+    if (!slate.w) return;
+    if (!slate.strokes.length && !activeStrokes().length) { // feuille neuve
+      slate.fw = slate.w; slate.fh = slate.h;
+      slate.box = { x: 0, y: 0, w: slate.w, h: slate.h };
+    }
+    var W = slate.fw, v = slateView(), lines = slateLines();
+    var k = c.width / slate.w; // pixels de l'écran
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.setTransform(k * v.s, 0, 0, k * v.s, k * v.x, k * v.y);
+    // lignes de cahier, d'un bord à l'autre de l'ardoise
+    var x1 = (10 - v.x) / v.s, x2 = (slate.w - 10 - v.x) / v.s;
+    [[lines.top, "--slate-line", 1.5, [7, 6]], [lines.base, "--slate-base", 3, []]].forEach(function (l) {
+      ctx.strokeStyle = cssVar(l[1]);
+      ctx.lineWidth = l[2];
+      ctx.setLineDash(l[3]);
+      ctx.beginPath(); ctx.moveTo(x1, l[0]); ctx.lineTo(x2, l[0]); ctx.stroke();
     });
+    ctx.setLineDash([]);
     // modèle en pointillés (recopie)
     if (slate.ghost && game && game.mode === "recopie") {
-      var size = Math.min(H * 0.42, W / Math.max(2.5, Array.from(stripHarakat(current().ar)).length * 0.62));
+      var size = Math.min(lines.gap * 1.31, W / Math.max(2.5, Array.from(stripHarakat(current().ar)).length * 0.62));
       ctx.font = "700 " + size + "px 'Noto Naskh Arabic', 'Amiri', serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
@@ -865,8 +942,8 @@
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = cssVar("--slate-ghost") || "#b9b2a8";
       ctx.fillStyle = cssVar("--slate-ghost-fill") || "rgba(0,0,0,0.05)";
-      ctx.fillText(current().ar, W / 2, H * 0.62);
-      ctx.strokeText(current().ar, W / 2, H * 0.62);
+      ctx.fillText(current().ar, W / 2, lines.base);
+      ctx.strokeText(current().ar, W / 2, lines.base);
       ctx.setLineDash([]);
     }
     // traits de l'enfant, sur un calque à part pour que la gomme
@@ -874,7 +951,9 @@
     var L = slate.layer;
     if (!L) return;
     var lc = L.getContext("2d");
-    lc.clearRect(0, 0, W, H);
+    lc.setTransform(1, 0, 0, 1, 0, 0);
+    lc.clearRect(0, 0, L.width, L.height);
+    lc.setTransform(k * v.s, 0, 0, k * v.s, k * v.x, k * v.y);
     lc.strokeStyle = cssVar("--ink") || "#2d2a32";
     lc.lineCap = "round";
     lc.lineJoin = "round";
@@ -908,8 +987,8 @@
   }
 
   function slatePoint(e) {
-    var r = $("slate").getBoundingClientRect();
-    return [e.clientX - r.left, e.clientY - r.top];
+    var r = $("slate").getBoundingClientRect(), v = slateView();
+    return [(e.clientX - r.left - v.x) / v.s, (e.clientY - r.top - v.y) / v.s];
   }
 
   // Traits en cours, un par doigt ou stylet : la main posée sur l'ardoise
@@ -941,7 +1020,7 @@
       // un autre doigt (ou la main) touche l'ardoise en même temps
       if (activeStrokes().length > 1) activeStrokes().forEach(function (o) { o.shared = true; });
       st.erase = erase;
-      st.width = erase ? eraserWidth() : Math.max(4, Math.min(8, slate.h / 32));
+      st.width = erase ? eraserWidth() : penWidth();
       slate.cursor = erase ? slatePoint(e) : null;
       slateDraw();
     });
@@ -993,6 +1072,7 @@
     if (!game || game.answered || slate.locked) return;
     if (!slate.strokes.some(function (st) { return !st.erase; })) {
       feedback("info", t("writeOnSlate"));
+      showFeedback();
       return;
     }
     slate.locked = true;
@@ -1007,11 +1087,11 @@
   }
 
   function selfCheck(ok) {
-    var w = current();
+    var w = current(), slot;
     $("compare").hidden = true;
     if (game.mode === "recopie") {
       if (ok) {
-        var slot = $("slots").children[game.copies];
+        slot = $("slots").children[game.copies];
         slot.textContent = "✅";
         slot.classList.add("done");
         game.copies++;
@@ -1022,12 +1102,13 @@
           return;
         }
         feedback("ok", t("goodMore", COPIES - game.copies));
-        confetti(4);
       } else {
         game.attempt++;
         feedback("ko", t("handRetry"));
       }
       slateReset();
+      showFeedback();
+      if (ok) Confetti.small(slot); // une fois la page à sa place
     } else {
       if (ok) success(); else { game.attempt = 2; failure(w); }
     }
@@ -1044,7 +1125,7 @@
     $("stars").textContent = "⭐".repeat(stars) + "☆".repeat(3 - stars);
     $("result-title").textContent = t("res" + stars);
     var found = distinct - game.errors.length;
-    $("result-detail").textContent = t("resultDetail", found, distinct, game.firstTry, game.score);
+    $("result-detail").textContent = t("resultDetail", found, distinct);
     var rev = $("review");
     rev.innerHTML = "";
     if (game.errors.length) {
@@ -1062,21 +1143,9 @@
     var sm = Progress.summary(dw);
     rp.appendChild(el("p", "results-sum", t("resultsProgress", sm.mastered, dw.length, sm.due)));
     show("results");
-    if (stars >= 2) confetti(40);
-  }
-
-  // ---------- Confettis ----------
-  function confetti(n) {
-    var box = $("confetti");
-    var bits = ["🎉", "⭐", "✨", "🎈", "🌟"];
-    for (var i = 0; i < n; i++) {
-      var s = el("span", null, bits[i % bits.length]);
-      s.style.left = Math.random() * 100 + "vw";
-      s.style.animationDelay = Math.random() * 0.5 + "s";
-      s.style.fontSize = (16 + Math.random() * 18) + "px";
-      box.appendChild(s);
-      setTimeout(function (x) { return function () { x.remove(); }; }(s), 2600);
-    }
+    fitWords(document.querySelectorAll("#screen-results .ac-ar"), 0);
+    if (stars >= 2) Confetti.play(24, { from: $("stars") });
+    if (stars === 3) Confetti.play(24, { from: $("stars") }); // champion : deux animations à la fois
   }
 
   // ---------- Mes progrès ----------
@@ -1556,6 +1625,10 @@
   ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-voice"].forEach(function (id) {
     $(id).addEventListener("change", saveSettings);
   });
+
+  // la place change (tablette tournée) ou la vraie police arabe arrive après la première question
+  window.addEventListener("resize", fitChoices);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitChoices);
 
   $("tog-main").onclick = function () { setInputMode("main"); };
   $("tog-clavier").onclick = function () { setInputMode("clavier"); };

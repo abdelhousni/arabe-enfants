@@ -26,7 +26,7 @@
   --info-bg: #eaf2ff;
   --info-ink: #2c5fbf;
   --c0: #ffd6e7; --c1: #ffd8b5; --c2: #c9ecff; --c3: #d6f5d0; --c4: #e9dcff;
-  --slate-line: #cfe3f7;
+  --slate-line: #a9c4e4; --slate-base: #5a8bc2;
   --slate-ghost: #b9b2a8;
   --slate-ghost-fill: rgba(0,0,0,.05);
   --radius: 20px;
@@ -58,7 +58,7 @@
   --info-bg: #1b2d52;
   --info-ink: #a2c3ff;
   --c0: #5a2a47; --c1: #5b3a1f; --c2: #1f4360; --c3: #234a2c; --c4: #3c2f63;
-  --slate-line: #34406a;
+  --slate-line: #46567f; --slate-base: #6f8fc4;
   --slate-ghost: #8a82a3;
   --slate-ghost-fill: rgba(255,255,255,.06);
 }
@@ -71,7 +71,7 @@
     --rose: #4a2230; --track: #2e2745;
     --ok-bg: #153d2b; --ok-ink: #7ee2b0; --ko-bg: #4a1f27; --ko-ink: #ff9d9d; --info-bg: #1b2d52; --info-ink: #a2c3ff;
     --c0: #5a2a47; --c1: #5b3a1f; --c2: #1f4360; --c3: #234a2c; --c4: #3c2f63;
-    --slate-line: #34406a; --slate-ghost: #8a82a3; --slate-ghost-fill: rgba(255,255,255,.06);
+    --slate-line: #46567f; --slate-base: #6f8fc4; --slate-ghost: #8a82a3; --slate-ghost-fill: rgba(255,255,255,.06);
   }
 }
 
@@ -154,7 +154,7 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
 .prompt-fr { font-size: 1.6rem; font-weight: 600; margin: 6px 0 0; }
 .prompt-fr.small { font-size: 1.15rem; font-weight: 400; color: var(--muted); }
 .prompt-ar-wrap { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
-.prompt-ar { font-size: 3.4rem; line-height: 1.8; }
+.prompt-ar { font-size: 4rem; line-height: 1.6; }
 .prompt-ar.model { font-size: 4rem; }
 
 .slots { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
@@ -211,16 +211,16 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
 .btn.ghost { background: var(--card); color: var(--ink); }
 
 /* QCM */
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
 .choice {
   min-height: 96px; border-radius: 18px; border: 3px solid transparent; background: var(--card);
   box-shadow: 0 5px 0 var(--shadow); display: flex; align-items: center; justify-content: center; gap: 10px;
   padding: 8px; color: var(--ink);
 }
 .choice:active { transform: translateY(3px); }
-.choice-ar { font-size: 2.3rem; line-height: 1.6; }
+.choice-ar { font-size: 3.5rem; line-height: 1.5; } /* réduite par fitChoices() si un mot est trop long */
 .choice-img { font-size: 2.3rem; }
-.choice-fr { font-size: 1.3rem; }
+.choice-fr { font-size: 1.3rem; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
 .choice.ok { border-color: var(--ok); background: var(--ok-bg); opacity: 1; }
 .choice.ko { border-color: var(--ko); background: var(--ko-bg); animation: shake .3s; }
 
@@ -234,11 +234,13 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
 .fb-text { margin: 0 0 6px; font-weight: 600; }
 .answer-card {
   display: inline-flex; align-items: center; gap: 12px; background: var(--card); border-radius: 14px;
-  padding: 6px 14px; margin: 4px; color: var(--ink);
+  padding: 6px 14px; margin: 4px 0; color: var(--ink); max-width: 100%;
 }
+.ac-text { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 12px; min-width: 0; }
+.answer-card .speak-btn { flex: none; }
 .ac-img { font-size: 2rem; }
-.ac-ar { font-size: 2.2rem; line-height: 1.7; }
-.ac-fr { font-size: 1.1rem; color: var(--muted); }
+.ac-ar { font-size: 3rem; line-height: 1.5; }
+.ac-fr { font-size: 1.1rem; color: var(--muted); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .hint { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .hint-img { font-size: 2rem; }
 .hint-ar { font-size: 2rem; }
@@ -264,10 +266,9 @@ textarea {
 .settings input[type="checkbox"] { width: 22px; height: 22px; }
 .settings select { font-size: 1rem; padding: 4px; }
 
-/* Confettis */
+/* Animation de réussite (confetti.js) */
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
-.confetti span { position: absolute; top: -40px; animation: fall 2.4s ease-in forwards; }
-@keyframes fall { to { transform: translateY(110vh) rotate(540deg); opacity: .8; } }
+.confetti span { position: absolute; left: 0; top: 0; line-height: 1; will-change: transform; }
 
 @media (max-width: 520px) {
   .topbar h1 { font-size: 1rem; }
@@ -276,9 +277,8 @@ textarea {
   .key { height: 46px; font-size: 1.45rem; border-radius: 9px; }
   .kb-row { gap: 3px; }
   .keyboard { gap: 4px; }
-  .prompt-ar { font-size: 2.7rem; }
+  .prompt-ar { font-size: 3rem; }
   .prompt-ar.model { font-size: 3.2rem; }
-  .choice-ar { font-size: 1.9rem; }
   .btn { font-size: 1.05rem; padding: 10px 16px; }
 }
 
@@ -291,8 +291,11 @@ textarea {
 .tog.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
 /* Ardoise */
-.slate-wrap { background: var(--card); border-radius: 18px; border: 3px solid var(--line); overflow: hidden; }
-.slate { display: block; width: 100%; height: clamp(200px, 34vh, 300px); touch-action: none; cursor: crosshair; }
+.slate-wrap {
+  position: relative; height: clamp(200px, 34vh, 300px);
+  background: var(--card); border-radius: 18px; border: 3px solid var(--line); overflow: hidden;
+}
+.slate { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .hand-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 .btn.small { font-size: 1rem; padding: 8px 12px; min-height: 44px; }
 .btn.ghost.on { background: var(--sun); }
@@ -309,7 +312,9 @@ textarea {
 .lang.on { background: var(--ink); color: var(--bg); }
 .theme-btn { font-size: 1.4rem; width: 44px; height: 44px; border-radius: 50%; background: var(--card-soft); }
 body { transition: background-color .3s, color .3s; }
-@media (prefers-reduced-motion: reduce) { body { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 
 /* Enregistrements */
 .rec-count { color: var(--muted); margin: 4px 0 8px; }
@@ -383,7 +388,7 @@ body { transition: background-color .3s, color .3s; }
 #hand-tools { scroll-margin-bottom: 14px; }
 
 /* ---------- Écriture sur petit écran : tout tient sans faire défiler ---------- */
-@media (max-width: 600px), (max-height: 1000px) {
+@media (max-width: 600px), (max-height: 1200px) {
   .writing .q-count { margin: 2px 0 4px; font-size: .9rem; }
   .writing .prompt { padding: 8px 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; }
   .writing .prompt-help { flex: 1 0 100%; order: 1; }
@@ -399,7 +404,77 @@ body { transition: background-color .3s, color .3s; }
   .writing .slots { margin-top: 2px; gap: 8px; }
   .writing .slot { width: 32px; height: 32px; border-width: 2px; border-radius: 9px; font-size: 1rem; }
   .writing .input-toggle { margin: 8px 0 6px; }
-  .writing .slate { height: clamp(150px, 30vh, 300px); }
+  .writing .slate-wrap { height: clamp(150px, 30vh, 300px); }
   .writing .hand-tools { gap: 6px; margin-top: 8px; }
   .writing .hand-tools .btn { font-size: .92rem; padding: 6px 10px; }
+}
+
+/* Téléphone, debout ou couché : l'arabe des quiz un peu moins grand que sur tablette */
+@media (max-width: 520px), (max-height: 560px) {
+  .choice-ar, .ac-ar { font-size: 2.625rem; }
+}
+
+/* ---------- Quiz sur téléphone : l'image au-dessus du mot, pour que les longs mots tiennent ---------- */
+@media (max-width: 600px) {
+  .choice { flex-direction: column; gap: 4px; }
+  .choice-img { font-size: 2.1rem; line-height: 1.2; }
+  .choice-fr { max-width: 100%; font-size: 1.1rem; }
+}
+
+/* ---------- Grande ardoise : à la main, elle prend toute la place libre de l'écran ----------
+ * Sans :has() (vieux navigateurs), elle garde la hauteur fixée plus haut. */
+body:has(#screen-game.active.writing.by-hand) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+body:has(#screen-game.active.writing.by-hand) > main { flex: 1 0 auto; width: 100%; display: flex; flex-direction: column; }
+body:has(#screen-game.writing.by-hand) #screen-game.active { flex: 1 0 auto; display: flex; flex-direction: column; }
+body:has(#screen-game.writing.by-hand) :is(#dictee-zone, #hand-zone) { display: contents; }
+body:has(#screen-game.writing.by-hand) .slate-wrap { flex: 1 0 max(150px, 30vh); height: auto; max-height: clamp(400px, 80vw, 720px); }
+/* l'enfant a fini d'écrire : l'ardoise peut rétrécir pour laisser voir le modèle, et le doigt peut faire défiler */
+body:has(#screen-game.writing.by-hand) #hand-zone:has(#hand-tools[hidden]) .slate-wrap { flex-basis: 150px; }
+#hand-zone:has(#hand-tools[hidden]) .slate { touch-action: auto; }
+/* question finie : plus besoin de choisir main ou clavier */
+#screen-game.writing.by-hand:has(#next-zone:not([hidden])) .input-toggle { display: none; }
+#screen-game.writing.by-hand:has(#next-zone:not([hidden])) .slate-wrap { margin-top: 14px; }
+
+/* Téléphone : pendant un jeu, le titre laisse sa place au jeu */
+@media (max-width: 600px) {
+  body:has(#screen-game.active) .topbar h1 { height: 0; overflow: hidden; }
+  /* la consigne est lue à la première question ; ensuite l'ardoise prend sa place */
+  .writing.by-hand.known .prompt-help { display: none; }
+}
+
+/* Écran en largeur : la consigne et les outils à gauche, l'ardoise à droite */
+@media (orientation: landscape) and (min-width: 640px) {
+  body:has(#screen-game.active.writing.by-hand) > main { max-width: 1100px; }
+  body:has(#screen-game.writing.by-hand) #screen-game.active {
+    display: grid; grid-template-columns: 270px minmax(0, 1fr); column-gap: 16px;
+    grid-template-rows: repeat(8, auto) 1fr; align-items: start;
+  }
+  .writing.by-hand :is(.prompt, .input-toggle, .hand-tools, .compare, .feedback, #next-zone) { grid-column: 1; }
+  .writing.by-hand > :is(.progress, .q-count) { grid-column: 1 / -1; }
+  #screen-game.writing.by-hand .slate-wrap { grid-column: 2; grid-row: 3 / -1; align-self: stretch; margin-top: 0 !important; }
+  /* colonne de gauche plus haute que l'écran (indice, grands caractères) : l'ardoise garde sa taille et reste visible */
+  body:has(#screen-game.writing.by-hand) #screen-game.active .slate-wrap {
+    position: sticky; top: 64px; max-height: min(720px, 100vh - 126px); max-height: min(720px, 100dvh - 126px);
+  }
+  .writing.by-hand .hand-tools { display: grid; grid-template-columns: 1fr 1fr; }
+  .writing.by-hand .hand-tools .btn { padding-inline: 6px; }
+  .writing.by-hand .tog { flex: 1; padding-inline: 4px; }
+  .writing.by-hand #btn-done { grid-column: 1 / -1; }
+  .writing.by-hand .compare .actions { flex-direction: column; gap: 8px; margin-top: 8px; }
+}
+
+/* Téléphone couché : l'ardoise reste entière à l'écran, la colonne de gauche défile à côté si elle est trop longue */
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 560px) {
+  body:has(#screen-game.active.writing.by-hand) > main { padding-block: 8px; }
+  .writing.by-hand :is(.q-count, .prompt-help) { display: none; }
+  body:has(#screen-game.writing.by-hand) #screen-game.active .slate-wrap {
+    grid-row: 2 / -1; align-self: start; margin-top: 8px !important;
+    height: calc(100vh - 86px); height: calc(100dvh - 86px); max-height: none;
+  }
+  .writing.by-hand .prompt { margin-top: 8px; padding: 4px 8px; }
+  .writing.by-hand .prompt > .speak-btn { width: 48px; height: 48px; font-size: 1.4rem; }
+  .writing.by-hand .input-toggle { margin: 6px 0; }
+  .writing.by-hand :is(.hand-tools, .compare) { margin-top: 0; }
+  .writing.by-hand .feedback { margin-top: 8px; }
+  .writing.by-hand #btn-done { grid-column: auto; }
 }
