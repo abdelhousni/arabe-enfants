@@ -6,19 +6,20 @@
  *
  *   Confetti.play(14)                 une animation au hasard
  *   Confetti.play(14, { from: el })   « el » : d'où part le bouquet, quand ce mouvement est tiré
+ *   Confetti.play(14, { theme: "mer", move: "envol" })   choisir soi-même (pour un essai)
  *   Confetti.small(el)                quelques éclats tout près de « el »
  *   Confetti.stop()                   tout enlever tout de suite
  */
 (function () {
   "use strict";
 
-  // Seulement des emojis anciens, présents aussi sur les vieilles tablettes
+  // Seulement des emojis anciens, présents aussi sur les vieilles tablettes (avant Android 7)
   var THEMES = {
     fete: ["🎉", "🎊", "🎈", "🎁", "✨"],
     etoiles: ["⭐", "🌟", "✨", "💫", "🌙"],
-    jardin: ["🌸", "🌼", "🌻", "🍀", "🦋"],
+    jardin: ["🌸", "🌼", "🌻", "🍀", "🐞"],
     mer: ["🐠", "🐟", "🐙", "🐬", "🐚"],
-    ciel: ["🚀", "🌈", "🌍", "⭐", "🛸"],
+    ciel: ["🚀", "🌈", "🌍", "⭐", "🌙"],
     fruits: ["🍓", "🍊", "🍋", "🍇", "🍉"],
     animaux: ["🐥", "🐰", "🐱", "🐼", "🐢"],
     sport: ["⚽", "🏀", "🎾", "🏅", "🏆"]
@@ -146,5 +147,5 @@
 
   function stop() { box().textContent = ""; }
 
-  window.Confetti = { play: play, small: small, stop: stop, themes: Object.keys(THEMES), moves: Object.keys(MOVES) };
+  window.Confetti = { play: play, small: small, stop: stop };
 })();

@@ -391,6 +391,7 @@
     prompt.classList.remove("peeked");
     var isDictee = game.mode === "dictee" || game.mode === "recopie";
     $("screen-game").classList.toggle("writing", isDictee);
+    $("screen-game").classList.toggle("known", game.index > 0); // la consigne a déjà été lue
     game.copies = 0;
     $("dictee-zone").hidden = !isDictee;
     $("choices").hidden = isDictee;
@@ -470,6 +471,19 @@
     if (!$("screen-game").classList.contains("active") || slate.strokes.length || activeStrokes().length) return;
     var r = $("hand-tools").getBoundingClientRect();
     if (r.bottom > window.innerHeight) $("hand-tools").scrollIntoView({ block: "end" });
+  }
+
+  // Écriture à la main : le message arrive sous les outils, parfois hors de l'écran. On descend jusqu'à lui,
+  // mais sans cacher le haut de l'ardoise (sauf si elle est à côté des outils : elle reste alors visible).
+  function showFeedback() {
+    showDoneButton();
+    if (settings.inputMode === "clavier" || $("feedback").hidden) return;
+    var down = $("feedback").getBoundingClientRect().bottom + 14 - window.innerHeight;
+    var sl = $("slate").getBoundingClientRect();
+    if (sl.bottom <= $("hand-tools").getBoundingClientRect().top) {
+      down = Math.min(down, sl.top - document.querySelector(".topbar").getBoundingClientRect().bottom - 6);
+    }
+    if (down > 0) window.scrollBy(0, down);
   }
 
   function renderChoices(w) {
@@ -693,6 +707,7 @@
     hint.appendChild(el("span", null, txt));
     hint.appendChild(arSpan(Array.from(base)[0], "hint-ar"));
     feedback("info", t("hintTitle"), hint);
+    showFeedback();
   }
 
   // ----- Clavier arabe -----
@@ -788,14 +803,32 @@
   }
 
   // ----- Ardoise (écriture à la main) -----
-  var slate = { strokes: [], active: {}, penAt: 0, locked: false, ghost: false, w: 0, h: 0, fw: 0, fh: 0, eraser: false, cursor: null, layer: null };
+  var slate = { strokes: [], active: {}, penAt: 0, locked: false, ghost: false, w: 0, h: 0, fw: 0, fh: 0, box: null, eraser: false, cursor: null, layer: null };
 
   // L'ardoise change de taille pendant l'écriture (tablette tournée, message affiché…). Les traits gardent
   // les coordonnées de la feuille de départ (fw × fh) ; on dessine cette feuille agrandie ou réduite, avec
-  // ses lignes et son modèle, pour que rien ne soit coupé ni décalé.
+  // ses lignes et son modèle, pour que rien ne soit coupé ni décalé. « box » est la partie à montrer : la
+  // feuille, plus ce que l'enfant a écrit à côté d'elle quand l'ardoise était plus large ou plus haute.
   function slateView() {
-    var s = Math.min(slate.w / slate.fw, slate.h / slate.fh);
-    return { s: s, x: (slate.w - slate.fw * s) / 2, y: (slate.h - slate.fh * s) / 2 };
+    var b = slate.box, s = Math.min(slate.w / b.w, slate.h / b.h);
+    return { s: s, x: (slate.w - b.w * s) / 2 - b.x * s, y: (slate.h - b.h * s) / 2 - b.y * s };
+  }
+
+  // À appeler juste avant un changement de taille : on ajoute à « box » les traits visibles jusque-là
+  function slateGrowBox() {
+    var b = slate.box;
+    if (!b) return;
+    var v = slateView(), x1 = b.x, y1 = b.y, x2 = b.x + b.w, y2 = b.y + b.h;
+    slate.strokes.concat(activeStrokes()).forEach(function (st) {
+      if (st.erase) return;
+      var m = st.width / 2 + 2;
+      st.forEach(function (p) {
+        // un doigt qui sort de l'ardoise continue son trait dehors : on s'arrête au bord
+        x1 = Math.min(x1, Math.max(p[0] - m, -v.x / v.s)); x2 = Math.max(x2, Math.min(p[0] + m, (slate.w - v.x) / v.s));
+        y1 = Math.min(y1, Math.max(p[1] - m, -v.y / v.s)); y2 = Math.max(y2, Math.min(p[1] + m, (slate.h - v.y) / v.s));
+      });
+    });
+    slate.box = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
   }
 
   // Lignes du cahier : la ligne de base, où les lettres se posent, et la ligne du haut.
@@ -850,6 +883,7 @@
     var r = c.getBoundingClientRect();
     if (!r.width || !r.height) return;
     var dpr = window.devicePixelRatio || 1;
+    slateGrowBox();
     slate.w = r.width; slate.h = r.height;
     c.width = Math.round(r.width * dpr);
     c.height = Math.round(r.height * dpr);
@@ -863,7 +897,10 @@
     var c = $("slate");
     var ctx = c.getContext("2d");
     if (!slate.w) return;
-    if (!slate.strokes.length && !activeStrokes().length) { slate.fw = slate.w; slate.fh = slate.h; } // feuille neuve
+    if (!slate.strokes.length && !activeStrokes().length) { // feuille neuve
+      slate.fw = slate.w; slate.fh = slate.h;
+      slate.box = { x: 0, y: 0, w: slate.w, h: slate.h };
+    }
     var W = slate.fw, v = slateView(), lines = slateLines();
     var k = c.width / slate.w; // pixels de l'écran
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1019,6 +1056,7 @@
     if (!game || game.answered || slate.locked) return;
     if (!slate.strokes.some(function (st) { return !st.erase; })) {
       feedback("info", t("writeOnSlate"));
+      showFeedback();
       return;
     }
     slate.locked = true;
@@ -1033,11 +1071,11 @@
   }
 
   function selfCheck(ok) {
-    var w = current();
+    var w = current(), slot;
     $("compare").hidden = true;
     if (game.mode === "recopie") {
       if (ok) {
-        var slot = $("slots").children[game.copies];
+        slot = $("slots").children[game.copies];
         slot.textContent = "✅";
         slot.classList.add("done");
         game.copies++;
@@ -1048,13 +1086,13 @@
           return;
         }
         feedback("ok", t("goodMore", COPIES - game.copies));
-        Confetti.small(slot);
       } else {
         game.attempt++;
         feedback("ko", t("handRetry"));
       }
       slateReset();
-      showDoneButton();
+      showFeedback();
+      if (ok) Confetti.small(slot); // une fois la page à sa place
     } else {
       if (ok) success(); else { game.attempt = 2; failure(w); }
     }

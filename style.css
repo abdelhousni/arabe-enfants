@@ -434,6 +434,8 @@ body:has(#screen-game.writing.by-hand) #hand-zone:has(#hand-tools[hidden]) .slat
 /* Téléphone : pendant un jeu, le titre laisse sa place au jeu */
 @media (max-width: 600px) {
   body:has(#screen-game.active) .topbar h1 { height: 0; overflow: hidden; }
+  /* la consigne est lue à la première question ; ensuite l'ardoise prend sa place */
+  .writing.by-hand.known .prompt-help { display: none; }
 }
 
 /* Écran en largeur : la consigne et les outils à gauche, l'ardoise à droite */
@@ -446,9 +448,13 @@ body:has(#screen-game.writing.by-hand) #hand-zone:has(#hand-tools[hidden]) .slat
   .writing.by-hand :is(.prompt, .input-toggle, .hand-tools, .compare, .feedback, #next-zone) { grid-column: 1; }
   .writing.by-hand > :is(.progress, .q-count) { grid-column: 1 / -1; }
   #screen-game.writing.by-hand .slate-wrap { grid-column: 2; grid-row: 3 / -1; align-self: stretch; margin-top: 0 !important; }
+  /* colonne de gauche plus haute que l'écran (indice, grands caractères) : l'ardoise garde sa taille et reste visible */
+  body:has(#screen-game.writing.by-hand) #screen-game.active .slate-wrap {
+    position: sticky; top: 64px; max-height: min(720px, 100vh - 126px); max-height: min(720px, 100dvh - 126px);
+  }
   .writing.by-hand .hand-tools { display: grid; grid-template-columns: 1fr 1fr; }
   .writing.by-hand .hand-tools .btn { padding-inline: 6px; }
-  .writing.by-hand .tog { flex: 1; padding-inline: 4px; white-space: nowrap; }
+  .writing.by-hand .tog { flex: 1; padding-inline: 4px; }
   .writing.by-hand #btn-done { grid-column: 1 / -1; }
   .writing.by-hand .compare .actions { flex-direction: column; gap: 8px; margin-top: 8px; }
 }
@@ -458,8 +464,8 @@ body:has(#screen-game.writing.by-hand) #hand-zone:has(#hand-tools[hidden]) .slat
   body:has(#screen-game.active.writing.by-hand) > main { padding-block: 8px; }
   .writing.by-hand :is(.q-count, .prompt-help) { display: none; }
   body:has(#screen-game.writing.by-hand) #screen-game.active .slate-wrap {
-    grid-row: 2 / -1; align-self: start; position: sticky; top: 64px; margin-top: 8px !important;
-    height: calc(100vh - 86px); height: calc(100dvh - 86px);
+    grid-row: 2 / -1; align-self: start; margin-top: 8px !important;
+    height: calc(100vh - 86px); height: calc(100dvh - 86px); max-height: none;
   }
   .writing.by-hand .prompt { margin-top: 8px; padding: 4px 8px; }
   .writing.by-hand .prompt > .speak-btn { width: 48px; height: 48px; font-size: 1.4rem; }
