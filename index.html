@@ -61,6 +61,11 @@
           <span class="t" data-i18n="m_sens_t">Que veut dire… ?</span>
           <span class="s" data-i18n="m_sens_s">Je lis le mot et je trouve son sens</span>
         </button>
+        <button class="card-btn c5" data-mode="points">
+          <span class="big">🎧🔵👆</span>
+          <span class="t" data-i18n="m_points_t">Remets les points</span>
+          <span class="s" data-i18n="m_points_s">J'écoute le mot et je remets les points des lettres</span>
+        </button>
       </div>
       <div class="home-footer">
         <span id="word-count"></span>
@@ -128,6 +133,16 @@
 
       <!-- QCM -->
       <div id="choices" class="choices" hidden></div>
+
+      <!-- Points à remettre : en haut au-dessus de la lettre, en bas en dessous -->
+      <div id="points-zone" class="points-zone" role="group" data-i18n-aria="m_points_t" hidden>
+        <button type="button" class="dot-btn" data-dots="h1" data-i18n-aria="dots_h1"><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M10 28h52"/><circle cx="36" cy="12" r="6"/></svg></button>
+        <button type="button" class="dot-btn" data-dots="h2" data-i18n-aria="dots_h2"><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M10 28h52"/><circle cx="27" cy="12" r="6"/><circle cx="45" cy="12" r="6"/></svg></button>
+        <button type="button" class="dot-btn" data-dots="h3" data-i18n-aria="dots_h3"><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M10 28h52"/><circle cx="27" cy="15" r="6"/><circle cx="45" cy="15" r="6"/><circle cx="36" cy="6" r="6"/></svg></button>
+        <button type="button" class="dot-btn" data-dots="b1" data-i18n-aria="dots_b1"><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M10 28h52"/><circle cx="36" cy="44" r="6"/></svg></button>
+        <button type="button" class="dot-btn" data-dots="b2" data-i18n-aria="dots_b2"><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M10 28h52"/><circle cx="27" cy="44" r="6"/><circle cx="45" cy="44" r="6"/></svg></button>
+        <button type="button" class="dot-btn" data-dots="0" data-i18n-aria="dots_0"><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M10 28h52"/></svg><span data-i18n="dots_none">sans point</span></button>
+      </div>
 
       <div class="feedback" id="feedback" hidden></div>
       <div class="actions" id="next-zone" hidden>
@@ -206,6 +221,8 @@
           </select>
           <span class="size-sample" id="size-sample" aria-hidden="true"></span>
         </label>
+        <label><input type="checkbox" id="opt-vowels"> <span data-i18n="opt_vowels">Voyelles en couleur, pour ne pas les confondre avec les points</span>
+          <small class="opt-note" id="vowels-note" data-i18n="opt_vowels_note" hidden>Pas possible avec la police Classique.</small></label>
         <label><input type="checkbox" id="opt-confetti" checked> <span data-i18n="opt_confetti">Animation quand la réponse est juste</span></label>
       </div>
       <h3 data-i18n="gamesTitle">🎮 Jeux et voix</h3>

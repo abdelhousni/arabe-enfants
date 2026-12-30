@@ -35,7 +35,7 @@
   --md-ok: #2e7d4f; --md-ok-container: #d8f5e2; --md-on-ok-container: #0f5132;
   --md-error: #ba1a1a; --md-error-container: #ffdad6; --md-on-error-container: #410002;
   --md-warm-container: #fbe8c2;
-  --md-c0: #ffd9e2; --md-c1: #ffdcc3; --md-c2: #d3e4ff; --md-c3: #d4f0dc; --md-c4: #e6deff;
+  --md-c0: #ffd9e2; --md-c1: #ffdcc3; --md-c2: #d3e4ff; --md-c3: #d4f0dc; --md-c4: #e6deff; --md-c5: #f7ecb0;
   --md-slate-line: #a9c4e4; --md-slate-base: #5a8bc2;
   --md-primary-strong: #00497f;
 }
@@ -60,7 +60,7 @@
   --md-ok: #7ee2b0; --md-ok-container: #153d2b; --md-on-ok-container: #a6f0c8;
   --md-error: #ffb4ab; --md-error-container: #93000a; --md-on-error-container: #ffdad6;
   --md-warm-container: #4a3d1c;
-  --md-c0: #5a2a3c; --md-c1: #5b3a1f; --md-c2: #1f3a5a; --md-c3: #1f4a2e; --md-c4: #3c2f63;
+  --md-c0: #5a2a3c; --md-c1: #5b3a1f; --md-c2: #1f3a5a; --md-c3: #1f4a2e; --md-c4: #3c2f63; --md-c5: #4d4416;
   --md-slate-line: #46567f; --md-slate-base: #6f8fc4;
   --md-primary-strong: #c4923c;
 }
@@ -76,7 +76,7 @@
     --md-ok: #7ee2b0; --md-ok-container: #153d2b; --md-on-ok-container: #a6f0c8;
     --md-error: #ffb4ab; --md-error-container: #93000a; --md-on-error-container: #ffdad6;
     --md-warm-container: #4a3d1c;
-    --md-c0: #5a2a3c; --md-c1: #5b3a1f; --md-c2: #1f3a5a; --md-c3: #1f4a2e; --md-c4: #3c2f63;
+    --md-c0: #5a2a3c; --md-c1: #5b3a1f; --md-c2: #1f3a5a; --md-c3: #1f4a2e; --md-c4: #3c2f63; --md-c5: #4d4416;
     --md-slate-line: #46567f; --md-slate-base: #6f8fc4; --md-primary-strong: #c4923c;
   }
 }
@@ -105,7 +105,7 @@
   --ko: var(--md-error); --ko-bg: var(--md-error-container); --ko-ink: var(--md-on-error-container);
   --info-bg: var(--md-primary-container);
   --info-ink: var(--md-on-primary-container);
-  --c0: var(--md-c0); --c1: var(--md-c1); --c2: var(--md-c2); --c3: var(--md-c3); --c4: var(--md-c4);
+  --c0: var(--md-c0); --c1: var(--md-c1); --c2: var(--md-c2); --c3: var(--md-c3); --c4: var(--md-c4); --c5: var(--md-c5);
   --slate-line: var(--md-slate-line); --slate-base: var(--md-slate-base);
   --radius: var(--md-shape-l);
 }
@@ -221,6 +221,7 @@ body {
 }
 .choice:active { transform: none; box-shadow: none; }
 .choice.ok, .choice.ko { border-width: 2px; }
+.dot-btn { border-color: var(--md-outline); border-radius: var(--md-shape-m); }
 .feedback { border-radius: var(--md-shape-m); }
 .answer-card { border-radius: var(--md-shape-s); background: var(--md-surface); }
 .slate-wrap { border: 1px solid var(--md-outline); border-radius: var(--md-shape-m); background: var(--md-surface); }

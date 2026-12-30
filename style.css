@@ -25,9 +25,10 @@
   --ko-ink: #b83434;
   --info-bg: #eaf2ff;
   --info-ink: #2c5fbf;
-  --c0: #ffd6e7; --c1: #ffd8b5; --c2: #c9ecff; --c3: #d6f5d0; --c4: #e9dcff;
+  --c0: #ffd6e7; --c1: #ffd8b5; --c2: #c9ecff; --c3: #d6f5d0; --c4: #e9dcff; --c5: #fff0b3;
   --slate-line: #a9c4e4; --slate-base: #5a8bc2;
   --slate-ghost: #b9b2a8;
+  --ar-vowel: #c2185b;
   --slate-ghost-fill: rgba(0,0,0,.05);
   --radius: 20px;
   --ar-font: "Noto Naskh Arabic", "Amiri", "Geeza Pro", "Arial", serif;
@@ -57,9 +58,10 @@
   --ko-ink: #ff9d9d;
   --info-bg: #1b2d52;
   --info-ink: #a2c3ff;
-  --c0: #5a2a47; --c1: #5b3a1f; --c2: #1f4360; --c3: #234a2c; --c4: #3c2f63;
+  --c0: #5a2a47; --c1: #5b3a1f; --c2: #1f4360; --c3: #234a2c; --c4: #3c2f63; --c5: #4d4416;
   --slate-line: #46567f; --slate-base: #6f8fc4;
   --slate-ghost: #8a82a3;
+  --ar-vowel: #ff9cc2;
   --slate-ghost-fill: rgba(255,255,255,.06);
 }
 @media (prefers-color-scheme: dark) {
@@ -70,8 +72,8 @@
     --glow1: #2c2350; --glow2: #10304a; --sun: #4a3d1c; --sky: #22496a; --sky-shadow: #112a40;
     --rose: #4a2230; --track: #2e2745;
     --ok-bg: #153d2b; --ok-ink: #7ee2b0; --ko-bg: #4a1f27; --ko-ink: #ff9d9d; --info-bg: #1b2d52; --info-ink: #a2c3ff;
-    --c0: #5a2a47; --c1: #5b3a1f; --c2: #1f4360; --c3: #234a2c; --c4: #3c2f63;
-    --slate-line: #46567f; --slate-base: #6f8fc4; --slate-ghost: #8a82a3; --slate-ghost-fill: rgba(255,255,255,.06);
+    --c0: #5a2a47; --c1: #5b3a1f; --c2: #1f4360; --c3: #234a2c; --c4: #3c2f63; --c5: #4d4416;
+    --slate-line: #46567f; --slate-base: #6f8fc4; --slate-ghost: #8a82a3; --slate-ghost-fill: rgba(255,255,255,.06); --ar-vowel: #ff9cc2;
   }
 }
 
@@ -92,6 +94,11 @@ body {
   letter-spacing: 0; /* sinon les ligatures (لا, chadda + kasra) changent d'un écran à l'autre */
 }
 .ar { unicode-bidi: isolate; }
+/* Voyelles en couleur (setAr() dans app.js) : deux couches au même endroit, le mot entier puis les lettres seules */
+.ar-letters { display: none; }
+.vowels .ar.two { display: inline-grid; }
+.vowels .ar.two > span { display: block; grid-area: 1 / 1; }
+.vowels .ar.two > .ar-all { color: var(--ar-vowel); }
 
 button { font-family: inherit; cursor: pointer; }
 button:disabled { cursor: default; opacity: .5; }
@@ -133,6 +140,7 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
 .c2 { background: var(--c2); }
 .c3 { background: var(--c3); }
 .c4 { background: var(--c4); }
+.c5 { background: var(--c5); }
 
 .home-footer {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
@@ -225,6 +233,46 @@ main { max-width: 760px; margin: 0 auto; padding: 16px; }
 .choice.ok { border-color: var(--ok); background: var(--ok-bg); opacity: 1; }
 .choice.ko { border-color: var(--ko); background: var(--ko-bg); animation: shake .3s; }
 
+/* Remets les points */
+.points-head { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.points-head .prompt-fr { margin: 0; }
+.points-wrap { position: relative; isolation: isolate; }
+.points-wrap .prompt-ar { font-size: calc(5rem * var(--ar-scale, 1)); line-height: 1.9; white-space: nowrap; }
+.points-mark {
+  position: absolute; z-index: -1; top: 4%; bottom: 4%; border-radius: 12px;
+  background: var(--info-bg); border-bottom: 5px solid var(--info);
+}
+.points-zone { display: grid; grid-template-columns: repeat(3, minmax(0, 130px)); justify-content: center; gap: 10px; margin-top: 14px; }
+.dot-btn {
+  position: relative; height: 84px; padding: 6px; border-radius: 18px; border: 2px solid var(--line);
+  background: var(--card); color: var(--ink); display: grid; place-items: center;
+}
+.dot-btn svg { height: 100%; max-width: 100%; fill: currentColor; }
+.dot-btn path { stroke: var(--muted); stroke-width: 5; stroke-linecap: round; opacity: .55; }
+.dot-btn span { position: absolute; left: 0; right: 0; bottom: 6px; font-size: .95rem; white-space: nowrap; }
+.dot-btn:disabled { opacity: .22; }
+.dot-btn:not(:disabled):active { background: var(--info-bg); }
+.points .prompt-help.ko { color: var(--ko-ink); font-weight: 600; }
+.dot-btn.ok { border: 4px solid var(--ok); background: var(--ok-bg); color: var(--ok-ink); }
+.dot-btn.ko, .dot-btn.ko:disabled { opacity: 1; border-color: var(--ko); background: var(--ko-bg); color: var(--ko-ink); animation: shake .3s; }
+
+/* petit téléphone : tout tient sans faire défiler */
+@media (max-height: 620px) {
+  .points .prompt { padding: 10px; }
+  .points .prompt-help { margin-top: 4px; }
+}
+@media (max-height: 520px) and (orientation: portrait) {
+  .points .points-wrap .prompt-ar { font-size: calc(3rem * var(--ar-scale, 1)); line-height: 1.7; }
+  .dot-btn { height: 64px; }
+}
+/* tablette : il y a la place pour un mot et des boutons plus grands */
+@media (min-width: 700px) and (min-height: 700px) {
+  .points-wrap .prompt-ar { font-size: calc(7rem * var(--ar-scale, 1)); }
+  .points-zone { grid-template-columns: repeat(3, minmax(0, 180px)); gap: 14px; }
+  .dot-btn { height: 116px; }
+  .dot-btn span { font-size: 1.1rem; }
+}
+
 /* Retour */
 .feedback {
   margin-top: 14px; padding: 12px 16px; border-radius: 16px; text-align: center; font-size: 1.25rem;
@@ -267,6 +315,7 @@ textarea {
 .settings input[type="checkbox"] { width: 22px; height: 22px; }
 .settings select { font-size: 1rem; padding: 4px; }
 .settings input[type="checkbox"] { flex: none; }
+.opt-note { flex: 1 0 100%; padding-left: 32px; color: var(--muted); }
 .settings input[type="checkbox"] + span { flex: 1; } /* le texte reste à côté de sa case */
 #settings-title { scroll-margin-top: 80px; } /* sous la barre du haut */
 .font-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 8px; }
@@ -293,6 +342,7 @@ textarea {
   .keyboard { gap: 4px; }
   .prompt-ar { font-size: calc(3rem * var(--ar-scale, 1)); }
   .prompt-ar.model { font-size: 3.2rem; }
+  .points-wrap .prompt-ar { font-size: calc(4rem * var(--ar-scale, 1)); }
   .btn { font-size: 1.05rem; padding: 10px 16px; }
 }
 
@@ -491,4 +541,26 @@ body:has(#screen-game.writing.by-hand) #hand-zone:has(#hand-tools[hidden]) .slat
   .writing.by-hand :is(.hand-tools, .compare) { margin-top: 0; }
   .writing.by-hand .feedback { margin-top: 8px; }
   .writing.by-hand #btn-done { grid-column: auto; }
+}
+
+/* Remets les points, téléphone couché : le mot à gauche, les points à droite */
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen-game.points.active { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; align-items: start; }
+  .points > :is(.progress, .q-count) { grid-column: 1 / -1; margin: 0; }
+  .points .prompt { grid-column: 1; grid-row: 3 / span 3; padding: 10px; }
+  .points .prompt-help { margin-top: 0; }
+  .points .points-zone, .points .feedback, .points #next-zone { grid-column: 2; margin-top: 0; }
+  .points .points-zone { grid-row: 3; }
+  .points .feedback { grid-row: 4; }
+  .points #next-zone { grid-row: 5; }
+  .points .points-wrap .prompt-ar { font-size: calc(3.4rem * var(--ar-scale, 1)); line-height: 1.8; }
+  .points .dot-btn { height: 68px; }
+}
+/* très petit écran couché : tout doit tenir sous la barre du haut */
+@media (orientation: landscape) and (max-height: 340px) {
+  .points > .q-count { display: none; }
+  .points .prompt { padding: 6px 10px; }
+  .points .points-wrap .prompt-ar { font-size: calc(3rem * var(--ar-scale, 1)); line-height: 1.6; }
+  .points .dot-btn { height: 62px; }
+  .points .dot-btn span { font-size: .8rem; bottom: 3px; }
 }

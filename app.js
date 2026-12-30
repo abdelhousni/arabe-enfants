@@ -15,6 +15,7 @@
     inputMode: "main",
     arFont: "livre",     // fonts.js
     arSize: "normale",   // AR_SIZES
+    vowelColor: false,   // voyelles dans une autre couleur que les lettres et leurs points
     confetti: true,
     lang: /^nl/i.test(navigator.language || "") ? "nl" : "fr",
     theme: "auto"
@@ -140,6 +141,7 @@
   var TATWEEL_RE = /ـ/g;
 
   function stripHarakat(s) { return s.replace(HARAKAT_RE, ""); }
+  function stripMarks(s) { return s.replace(/\p{M}/gu, ""); } // tous les signes, aussi ceux des textes coraniques (ۡ ۖ…)
 
   function normalize(s, opts) {
     s = (s || "").normalize("NFC").replace(TATWEEL_RE, "").replace(/\s+/g, " ").trim();
@@ -313,9 +315,28 @@
     return e;
   }
   function arSpan(text, cls) {
-    var s = el("span", "ar " + (cls || ""), text);
+    var s = el("span", "ar " + (cls || ""));
     s.lang = "ar"; s.dir = "rtl";
+    setAr(s, text);
     return s;
+  }
+  // Voyelles en couleur : le mot entier est écrit dans la couleur des voyelles, puis le même mot sans voyelles
+  // par-dessus, dans la couleur du texte. Les lettres restent liées et rien ne bouge. La deuxième couche
+  // ne s'affiche que si le réglage est actif (classe « vowels » sur la page, voir style.css).
+  function setAr(s, text) {
+    s.textContent = "";
+    s.appendChild(el("span", "ar-all", text));
+    // الله : sans voyelles, les polices lui ajoutent elles-mêmes une chadda. Ce mot reste d'une seule couleur.
+    var bare = text.split(" ").map(function (m) {
+      var b = stripMarks(m.normalize("NFC"));
+      return b.indexOf("لله") < 0 ? b : m;
+    }).join(" ");
+    var two = bare !== text;
+    s.classList.toggle("two", two);
+    if (!two) return;
+    var letters = el("span", "ar-letters", bare);
+    letters.setAttribute("aria-hidden", "true");
+    s.appendChild(letters);
   }
 
   function show(screen) {
@@ -342,7 +363,9 @@
     dictee: { needs: function (w) { return inDictee(w); }, min: 1 },
     ecoute: { needs: function (w) { return true; }, min: 2 },
     image:  { needs: function (w) { return w.img || tr(w); }, min: 2 },
-    sens:   { needs: function (w) { return tr(w) || w.img; }, min: 2 }
+    sens:   { needs: function (w) { return tr(w) || w.img; }, min: 2 },
+    // il faut des points à remettre, et un indice pour savoir de quel mot il s'agit
+    points: { needs: function (w) { return hasDots(w) && (tr(w) || w.img || !isSilent(w)); }, min: 1, none: "needDots" }
   };
 
   var game = null;
@@ -352,7 +375,7 @@
     var choices = words.filter(MODES[mode].needs);
     // « Revoir mes erreurs » peut ne porter que sur un mot : les autres réponses viennent de toute la liste
     if (!eligible.length || choices.length < MODES[mode].min) {
-      alertBox(MODES[mode].min === 1 ? t("needOneWord") : t("needTwoWords"));
+      alertBox(t(MODES[mode].none || (MODES[mode].min === 1 ? "needOneWord" : "needTwoWords")));
       return;
     }
     // Écriture : les mots à revoir passent en premier (révision espacée), puis les nouveaux, puis les autres.
@@ -398,8 +421,10 @@
     $("screen-game").classList.toggle("writing", isDictee);
     $("screen-game").classList.toggle("known", game.index > 0); // la consigne a déjà été lue
     game.copies = 0;
+    $("screen-game").classList.toggle("points", game.mode === "points");
     $("dictee-zone").hidden = !isDictee;
-    $("choices").hidden = isDictee;
+    $("choices").hidden = isDictee || game.mode === "points";
+    $("points-zone").hidden = game.mode !== "points";
 
     if (game.mode === "recopie") {
       game.peeked = false;
@@ -444,6 +469,8 @@
       wrap.appendChild(sb);
       prompt.appendChild(wrap);
       prompt.appendChild(el("p", "prompt-help", t("help_sens")));
+    } else if (game.mode === "points") {
+      startPoints(w, prompt);
     }
 
     if (isDictee) {
@@ -459,7 +486,7 @@
       $("btn-hint").disabled = false;
       $("btn-hint").hidden = game.mode === "recopie";
       if (settings.inputMode === "clavier" && !matchMedia("(pointer: coarse)").matches) input.focus();
-    } else {
+    } else if (game.mode !== "points") {
       renderChoices(w);
     }
     window.scrollTo(0, 0);
@@ -525,7 +552,8 @@
   }
   function fitChoices() {
     fitWords(document.querySelectorAll("#choices .choice-ar"), 16);
-    fitWords(document.querySelectorAll(".prompt-ar-wrap .prompt-ar"), 0);
+    if (game && game.mode === "points") drawPoints();
+    else fitWords(document.querySelectorAll(".prompt-ar-wrap .prompt-ar"), 0);
   }
 
   function onChoice(btn, ok) {
@@ -585,7 +613,7 @@
   function isWriting(mode) { return mode === "dictee" || mode === "recopie"; }
 
   function track(w, outcome) {
-    var r = Progress.record(w.ar, outcome, isWriting(game.mode), game.index >= game.planned);
+    var r = Progress.record(w.ar, outcome, isWriting(game.mode), game.index >= game.planned, game.mode === "points");
     if (r.mastered && game.grown.indexOf(w) < 0) game.grown.push(w);
   }
 
@@ -598,7 +626,7 @@
     $("score").textContent = game.score;
     var bravo = t("bravo");
     feedback("ok", bravo[Math.floor(Math.random() * bravo.length)], answerCard(w));
-    if (game.mode === "image" || game.mode === "sens") speak(w.ar);
+    if (game.mode === "image" || game.mode === "sens" || game.mode === "points") speak(w.ar);
     endQuestion();
     Confetti.play(game.attempt === 0 ? 16 : 7, { from: $("feedback") });
   }
@@ -627,14 +655,166 @@
     $("compare").hidden = true;
     $("btn-check").disabled = true;
     $("btn-hint").disabled = true;
+    $("points-zone").hidden = true;
     $("next-zone").hidden = false;
     $("btn-next").focus();
+    game.endedAt = Date.now();
   }
 
   function goNext() {
+    if (Date.now() - game.endedAt < 350) return; // double appui : « Suivant » arrive parfois sous le doigt
     game.index++;
     if (game.index >= game.items.length) finish();
     else nextQuestion();
+  }
+
+  // ----- Remets les points -----
+  // Les lettres d'une même famille ont la même forme : seuls les points changent. Pour chaque lettre :
+  // sa forme sans points au début ou au milieu d'un mot, sa forme sans points à la fin, ses points
+  // (h = au-dessus, b = en dessous, 0 = aucun).
+  var DOT_LETTERS = {
+    "ب": ["ٮ", "ٮ", "b1"], "ت": ["ٮ", "ٮ", "h2"], "ث": ["ٮ", "ٮ", "h3"], "ن": ["ٮ", "ں", "h1"], "ي": ["ٮ", "ى", "b2"],
+    "ى": ["ى", "ى", "0"],
+    "ج": ["ح", "ح", "b1"], "ح": ["ح", "ح", "0"], "خ": ["ح", "ح", "h1"],
+    "د": ["د", "د", "0"], "ذ": ["د", "د", "h1"], "ر": ["ر", "ر", "0"], "ز": ["ر", "ر", "h1"],
+    "س": ["س", "س", "0"], "ش": ["س", "س", "h3"], "ص": ["ص", "ص", "0"], "ض": ["ص", "ص", "h1"],
+    "ط": ["ط", "ط", "0"], "ظ": ["ط", "ط", "h1"], "ع": ["ع", "ع", "0"], "غ": ["ع", "ع", "h1"],
+    "ف": ["ڡ", "ڡ", "h1"], "ق": ["ڡ", "ٯ", "h2"], "ة": ["ه", "ه", "h2"], "ه": ["ه", "ه", "0"]
+  };
+  // Réponses proposées pour chaque forme : les points des lettres de cette famille
+  var DOT_CHOICES = {
+    "ٮ": ["h1", "h2", "h3", "b1", "b2"], "ں": ["0", "h1"], "ى": ["0", "b2"], "ح": ["0", "h1", "b1"],
+    "د": ["0", "h1"], "ر": ["0", "h1"], "س": ["0", "h3"], "ص": ["0", "h1"], "ط": ["0", "h1"], "ع": ["0", "h1"],
+    "ڡ": ["h1", "h2"], "ٯ": ["h1", "h2"], "ه": ["0", "h2"]
+  };
+  var DOTS_MAX = 6; // lettres demandées par question, pour les phrases et les longs mots
+
+  // Les lettres à demander dans un mot : { at: place dans le texte, base: forme sans points, dots: réponse, choices: cases }
+  function dotLetters(text) {
+    var out = [];
+    for (var i = 0; i < text.length; i++) {
+      var d = DOT_LETTERS[text[i]];
+      if (!d) continue;
+      var next = stripMarks(text.slice(i + 1))[0];
+      var last = !next || next === "ء" || !/\p{L}/u.test(next); // le ء ne se lie pas : la lettre d'avant a sa forme de fin
+      if (text[i] === "ه" && !last) continue; // au milieu d'un mot, aucune autre lettre n'a cette forme
+      var base = d[last ? 1 : 0];
+      out.push({
+        at: i, base: base, dots: d[2],
+        choices: base === "ٮ" && last ? ["h2", "h3", "b1"] : DOT_CHOICES[base] // à la fin, ن et ي ont une autre forme
+      });
+    }
+    return out;
+  }
+  function isDotted(l) { return l.dots !== "0"; }
+  function hasDots(w) { return dotLetters(w.ar.normalize("NFC")).some(isDotted); }
+
+  // Au plus DOTS_MAX lettres, d'abord celles qui ont des points. Les autres sont affichées avec leurs points.
+  function pickLetters(text) {
+    var all = dotLetters(text);
+    if (all.length <= DOTS_MAX) return all;
+    var keep = shuffle(all.filter(isDotted)).concat(shuffle(all.filter(function (l) { return !isDotted(l); }))).slice(0, DOTS_MAX);
+    return all.filter(function (l) { return keep.indexOf(l) >= 0; });
+  }
+
+  function startPoints(w, prompt) {
+    var text = display(w.ar.normalize("NFC"));
+    game.points = { text: text, letters: pickLetters(text), step: 0, wrong: 0, lastOk: 0 };
+    var head = el("div", "points-head");
+    var sb = el("button", "speak-btn small", "🔊");
+    sb.setAttribute("aria-label", t("listenAria"));
+    sb.onclick = function () { speak(w.ar); };
+    head.appendChild(sb);
+    if (tr(w) || w.img) head.appendChild(el("p", "prompt-fr small", (w.img ? w.img + " " : "") + tr(w)));
+    prompt.appendChild(head);
+    var wrap = el("div", "prompt-ar-wrap points-wrap");
+    wrap.appendChild(el("span", "points-mark"));
+    var word = arSpan(text, "prompt-ar");
+    word.style.fontFamily = ArFonts.dotlessStack(settings.arFont);
+    wrap.appendChild(word);
+    prompt.appendChild(wrap);
+    var help = el("p", "prompt-help");
+    help.id = "points-help";
+    help.setAttribute("aria-live", "polite");
+    prompt.appendChild(help);
+    addSilentNote(prompt);
+    showLetter();
+    setTimeout(function () { speak(w.ar); }, 300);
+  }
+
+  // Écrit le mot : les lettres déjà trouvées avec leurs points, les autres sans. La lettre demandée est sur fond coloré.
+  function drawPoints() {
+    var p = game.points, word = document.querySelector(".points-wrap .prompt-ar");
+    if (!p || !word) return;
+    // taille calculée sur le mot complet (le plus large) : elle ne change pas quand les points arrivent
+    setAr(word, p.text);
+    fitWords([word], 0);
+    var chars = p.text.split("");
+    p.letters.slice(p.step).forEach(function (l) { chars[l.at] = l.base; });
+    setAr(word, chars.join(""));
+
+    var mark = document.querySelector(".points-mark"), l = p.letters[p.step];
+    mark.hidden = !l;
+    if (!l) return;
+    var end = l.at + 1;
+    while (end < chars.length && !stripMarks(chars[end])) end++;
+    var r = document.createRange(), node = word.querySelector(".ar-all").firstChild;
+    r.setStart(node, l.at);
+    r.setEnd(node, end);
+    var wrap = word.parentNode, box = r.getBoundingClientRect(), from = wrap.getBoundingClientRect();
+    var k = from.width / wrap.offsetWidth || 1; // l'écran arrive avec un léger zoom
+    mark.style.left = (box.left - from.left) / k - 5 + "px";
+    mark.style.width = box.width / k + 10 + "px";
+  }
+
+  // La consigne et le message d'erreur sont à la même place, sous le mot : rien ne bouge et rien ne sort de l'écran
+  function pointsHelp(text, wrong) {
+    $("points-help").textContent = text;
+    $("points-help").classList.toggle("ko", !!wrong);
+  }
+
+  function showLetter() {
+    var p = game.points, l = p.letters[p.step];
+    p.wrong = 0;
+    drawPoints();
+    $("points-help").hidden = !l;
+    if (!l) return;
+    pointsHelp(t(l.choices.indexOf("0") < 0 ? "help_points" : "help_points0", p.step + 1, p.letters.length));
+    openDots(l.choices, true);
+  }
+
+  // Les cases que l'enfant peut toucher. Au clavier, le curseur ne reste pas sur une case fermée.
+  function openDots(choices, fresh) {
+    var focused = document.activeElement, first = null;
+    document.querySelectorAll(".dot-btn").forEach(function (b) {
+      if (fresh) b.classList.remove("ko", "ok");
+      b.disabled = choices.indexOf(b.getAttribute("data-dots")) < 0;
+      if (!b.disabled && !first) first = b;
+    });
+    if (focused && focused.disabled && first) first.focus();
+  }
+
+  function onDots(btn) {
+    if (!game || game.mode !== "points" || game.answered) return;
+    var p = game.points, l = p.letters[p.step], dots = btn.getAttribute("data-dots");
+    if (Date.now() - p.lastOk < 350) return; // double appui : il ne doit pas répondre pour la lettre suivante
+    if (dots !== l.dots) {
+      game.attempt++;
+      p.wrong++;
+      btn.classList.add("ko");
+      l.choices = l.choices.filter(function (c) { return c !== dots; });
+      // deux erreurs sur la même lettre, ou une seule case restante : l'app montre la réponse, l'enfant la touche et continue
+      var show = p.wrong > 1 || l.choices.length < 2;
+      if (show) document.querySelector('.dot-btn[data-dots="' + l.dots + '"]').classList.add("ok");
+      openDots(show ? [l.dots] : l.choices);
+      pointsHelp(t(show ? "dotsShow" : "tryAgain"), true);
+      return;
+    }
+    p.lastOk = Date.now();
+    p.step++;
+    showLetter();
+    if (p.step < p.letters.length) return;
+    if (game.attempt > 1) failure(current()); else success(); // comme les autres quiz : raté à la deuxième erreur
   }
 
   // ----- Dictée -----
@@ -1489,6 +1669,7 @@
     var root = document.documentElement.style;
     root.setProperty("--ar-font", ArFonts.stack(settings.arFont));
     root.setProperty("--ar-scale", AR_SIZES[settings.arSize] || 1);
+    document.documentElement.classList.toggle("vowels", !!settings.vowelColor && !ArFonts.get(settings.arFont).oneColor);
     Confetti.enabled = settings.confetti !== false;
     // on charge d'avance la police des mots et la graisse du modèle de l'ardoise
     if (document.fonts && document.fonts.load) ["400", "700"].forEach(function (w) {
@@ -1496,6 +1677,7 @@
     });
   }
   function fitSamples() {
+    $("vowels-note").hidden = !ArFonts.get(settings.arFont).oneColor;
     fitWords(document.querySelectorAll("#opt-font .font-sample"), 16);
     fitWords(document.querySelectorAll("#size-sample .choice-ar"), 16);
   }
@@ -1546,6 +1728,7 @@
     $("opt-rate").value = String(settings.rate);
     $("opt-input").value = settings.inputMode === "clavier" ? "clavier" : "main";
     $("opt-size").value = AR_SIZES[settings.arSize] ? settings.arSize : "normale";
+    $("opt-vowels").checked = !!settings.vowelColor;
     $("opt-confetti").checked = settings.confetti !== false;
     refreshVoices();
     renderRecList();
@@ -1580,6 +1763,7 @@
     var font = document.querySelector("#opt-font input:checked");
     if (font) settings.arFont = font.value;
     settings.arSize = $("opt-size").value;
+    settings.vowelColor = $("opt-vowels").checked;
     settings.confetti = $("opt-confetti").checked;
     save(KEY_SETTINGS, settings);
     applyDisplay();
@@ -1666,6 +1850,7 @@
   };
   $("btn-retry-errors").onclick = function () { startGame(game.mode, game.errors.slice()); };
   $("btn-next").onclick = goNext;
+  document.querySelectorAll(".dot-btn").forEach(function (b) { b.onclick = function () { onDots(b); }; });
   $("btn-check").onclick = checkDictee;
   $("btn-hint").onclick = showHint;
   $("answer").addEventListener("keydown", function (e) {
@@ -1702,7 +1887,7 @@
     var list = textToWords($("words-text").value);
     speak(list.length ? list[0].ar : "مَرْحَبًا");
   };
-  ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-voice", "opt-size", "opt-confetti"].forEach(function (id) {
+  ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-voice", "opt-size", "opt-vowels", "opt-confetti"].forEach(function (id) {
     $(id).addEventListener("change", saveSettings);
   });
 
