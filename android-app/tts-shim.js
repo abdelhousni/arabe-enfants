@@ -37,7 +37,7 @@
         if (i >= 0) { opts.voice = voices[i]._index; opts.lang = voices[i].lang; }
       }
       synth.speaking = true;
-      if (typeof u.onstart === "function") { try { u.onstart({ utterance: u }); } catch (e) {} }
+      // Pas de onstart : le plugin ne dit pas quand le son commence vraiment
       TTS.speak(opts).then(function () {
         synth.speaking = false;
         if (typeof u.onend === "function") u.onend({ utterance: u });

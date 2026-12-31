@@ -102,7 +102,11 @@ Bouton **⚙️ Réglages** sur l'accueil (ou en bas de « Mes mots »). Ils son
 - **Animation** quand la réponse est juste : oui ou non.
 - **Exiger les voyelles (harakat)** pour la dictée (activé par défaut) ; « J'écris 3 fois » les exige toujours.
 - Accepter ا pour أ / إ / آ et ه pour ة (pour les plus jeunes).
-- Afficher ou non les voyelles dans les quiz, nombre de questions (10 au départ), vitesse et choix de la voix.
+- Afficher ou non les voyelles dans les quiz, nombre de questions (10 au départ).
+- **Vitesse de la voix** : en la changeant, on entend tout de suite le résultat.
+- **Voix** : les voix arabes de l'appareil, avec un nom lisible, le pays, « voix de femme » ou « voix d'homme » quand on le
+  sait, et si elles ont besoin d'internet ([`voices.js`](voices.js)). ▶️ fait écouter une voix (trois mots de la liste)
+  sans la choisir.
 
 ## Fiche à imprimer 🖨️
 

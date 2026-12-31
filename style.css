@@ -329,6 +329,25 @@ textarea {
 .font-name { display: flex; align-items: center; gap: 8px; }
 .font-name input { width: 22px; height: 22px; margin: 0; accent-color: var(--primary); }
 
+.voice-help { display: block; margin-top: 4px; color: var(--muted); }
+.voice-list {
+  position: relative; max-height: 340px; overflow-y: auto; margin-top: 8px;
+  border: 1px solid var(--line); border-radius: 14px;
+}
+.voice-list > .help { margin: 0; padding: 12px; }
+.voice-row { display: flex; align-items: center; gap: 8px; padding: 4px 10px; }
+.voice-row + .voice-row { border-top: 1px solid var(--line); }
+.voice-row:has(input:checked) { background: var(--info-bg); color: var(--info-ink); }
+.settings .voice-pick { flex: 1; min-width: 0; flex-wrap: nowrap; min-height: 52px; cursor: pointer; }
+.voice-pick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--primary); }
+.voice-text { min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.voice-name { font-weight: 600; }
+.voice-detail { color: var(--muted); }
+.voice-row:has(input:checked) .voice-detail { color: inherit; }
+.voice-play { flex: none; }
+.voice-msg { margin: 6px 0 0; font-weight: 600; }
+.voice-msg:empty { display: none; }
+
 /* Animation de réussite (confetti.js) */
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
 .confetti span { position: absolute; left: 0; top: 0; line-height: 1; will-change: transform; }
