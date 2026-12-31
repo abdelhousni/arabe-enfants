@@ -104,7 +104,7 @@
     rebuildKeyboard();
     refreshVoices();
     if ($("screen-home").classList.contains("active")) renderHome();
-    if ($("screen-edit").classList.contains("active")) { renderRecList(); renderFontChoices(); }
+    if ($("screen-edit").classList.contains("active")) { renderRecList(); renderFontChoices(); showRate(); }
     if ($("screen-progress").classList.contains("active")) renderProgress();
     renderVersion();
   }
@@ -212,27 +212,14 @@
   var arVoices = [];
 
   function refreshVoices() {
-    if (!synth) return;
+    if (!synth) { renderVoices(); return; }
     arVoices = synth.getVoices().filter(function (v) { return /^ar(\b|[-_])/i.test(v.lang); });
     // Les voix « naturelles » (Edge) ou Google sonnent mieux : on les met en premier
     arVoices.sort(function (a, b) {
       var q = function (v) { return /natural|online|neural|google/i.test(v.name) ? 0 : 1; };
       return q(a) - q(b);
     });
-    var sel = $("opt-voice");
-    sel.innerHTML = "";
-    var auto = document.createElement("option");
-    auto.value = "";
-    auto.textContent = arVoices.length ? t("voiceAuto") : t("noVoice");
-    sel.appendChild(auto);
-    arVoices.forEach(function (v) {
-      var o = document.createElement("option");
-      o.value = v.voiceURI;
-      o.textContent = v.name + " (" + v.lang + ")";
-      sel.appendChild(o);
-    });
-    sel.value = settings.voiceURI;
-    if (sel.value !== settings.voiceURI) sel.value = "";
+    renderVoices();
     updateTtsWarn();
   }
 
@@ -276,8 +263,12 @@
     updateSilentNote();
   }
 
+  // La voix choisie dans les réglages ; sinon (« Automatique », ou voix absente de l'appareil) la première
+  function savedVoice() { return arVoices.filter(function (x) { return x.voiceURI === settings.voiceURI; })[0]; }
+
   var currentAudio = null;
   function speak(text) {
+    stopPreview();
     if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     // Un enregistrement fait par le parent passe avant la voix de synthèse
     var url = recUrls[recKey(text)];
@@ -290,12 +281,148 @@
     }
     if (!synth) return;
     synth.cancel();
+    synth.speak(utterance(text, savedVoice() || arVoices[0]));
+  }
+  function utterance(text, v) {
     var u = new SpeechSynthesisUtterance(text);
     u.lang = "ar-SA";
-    var v = arVoices.filter(function (x) { return x.voiceURI === settings.voiceURI; })[0] || arVoices[0];
     if (v) { u.voice = v; u.lang = v.lang; }
     u.rate = settings.rate;
+    return u;
+  }
+
+  // ---------- Réglages : choix et préécoute des voix ----------
+  var voicesShown = "";  // ce que la liste affiche, pour ne pas la refaire (et perdre la place) sans raison
+  function renderVoices() {
+    var box = $("opt-voice");
+    var saved = savedVoice();
+    var state = JSON.stringify([settings.lang, arVoices.length ? "" : voicesLoaded,
+      arVoices.map(function (v) { return [v.voiceURI, v.name, v.lang]; })]);
+    if (state === voicesShown) { checkSaved(); return; }
+    var wasEmpty = !box.querySelector(".voice-row");
+    voicesShown = state;
+    stopPreview();
+    var top = box.scrollTop, focus = box.contains(document.activeElement) ? document.activeElement : null;
+    var focusURI = focus && focus.closest(".voice-row").getAttribute("data-uri");
+    var focusSel = focus && focus.tagName === "INPUT" ? "input" : "button";
+    box.innerHTML = "";
+    $("voice-help").hidden = !arVoices.length;
+    if (!arVoices.length) {
+      box.appendChild(el("p", "help", t(voicesLoaded ? "noVoice" : "voiceSearch")));
+      return;
+    }
+    var list = window.ArVoices.labels(arVoices, t, settings.lang);
+    var auto = { title: t("voiceAuto"), detail: list[0].title + (list[0].detail ? " · " + list[0].detail : ""), voice: null };
+    [auto].concat(list).forEach(function (x, i) { box.appendChild(voiceRow(x, i, x.voice ? x.voice === saved : !saved)); });
+    if ($("edit-msg").textContent === t("voiceSearch")) $("edit-msg").textContent = "";
+    if (wasEmpty) showChosenVoice(); else box.scrollTop = top;
+    if (focus) box.querySelectorAll(".voice-row").forEach(function (row) {
+      if (row.getAttribute("data-uri") === focusURI) row.querySelector(focusSel).focus({ preventScroll: true });
+    });
+  }
+
+  function checkSaved() {
+    var saved = savedVoice(), uri = saved ? saved.voiceURI : "";
+    $("opt-voice").querySelectorAll(".voice-row").forEach(function (row) {
+      if (row.getAttribute("data-uri") === uri) row.querySelector("input").checked = true;
+    });
+  }
+
+  function voiceRow(x, i, checked) {
+    var row = el("div", "voice-row");
+    row.setAttribute("data-uri", x.voice ? x.voice.voiceURI : "");
+    var label = x.title + (x.detail ? ", " + x.detail : "");
+    var l = el("label", "voice-pick");
+    var r = el("input");
+    r.type = "radio"; r.name = "opt-voice"; r.id = "voice-" + i; r.checked = checked;
+    r.onchange = function () {
+      settings.voiceURI = x.voice ? x.voice.voiceURI : "";
+      save(KEY_SETTINGS, settings);
+      // On entend tout de suite ce qu'on vient de choisir. Avec les flèches du clavier, on attend que le
+      // parent s'arrête sur une voix, pour ne pas les faire toutes démarrer au passage.
+      clearTimeout(pickTimer);
+      if (Date.now() - voiceKeyAt > 200) previewVoice(x.voice, b);
+      else { stopPreview(); pickTimer = setTimeout(function () { previewVoice(x.voice, b); }, 600); }
+    };
+    var txt = el("span", "voice-text");
+    txt.appendChild(el("span", "voice-name", x.title));
+    if (x.detail) txt.appendChild(el("small", "voice-detail", x.detail));
+    l.appendChild(r);
+    l.appendChild(txt);
+    var b = el("button", "btn ghost small voice-play", "▶️");
+    b.type = "button"; b.id = "voice-play-" + i;
+    b.setAttribute("data-label", label);
+    b.setAttribute("aria-label", t("voicePlay", label));
+    b.onclick = function () {
+      if (preview && preview.btn === b) stopPreview(); else previewVoice(x.voice, b);
+    };
+    row.appendChild(l);
+    row.appendChild(b);
+    return row;
+  }
+
+  // La voix choisie peut être loin dans une longue liste (Edge en propose 32)
+  function showChosenVoice() {
+    var box = $("opt-voice"), r = box.querySelector("input:checked");
+    if (r) box.scrollTop = r.closest(".voice-row").offsetTop - box.clientHeight / 3;
+  }
+
+  // Trois mots de la liste, pour juger la voix sur ce que l'enfant entendra
+  function previewText(list) {
+    list = dicteeWords(list);
+    return (list.length ? list : window.DEFAULT_WORDS).slice(0, 3).map(function (w) { return w.ar; }).join("، ");
+  }
+
+  // Fait entendre une voix de l'appareil (jamais un enregistrement), sans la choisir. voice vide : « Automatique »
+  var preview = null, pickTimer = 0, voiceKeyAt = 0;
+  function previewVoice(voice, btn, list, msg) {
+    stopPreview();
+    if (recState) return; // le micro est ouvert : la voix de synthèse serait enregistrée
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    if (!synth) return;
+    synth.cancel();
+    var u = utterance(previewText(list), voice || arVoices[0]);
+    var p = preview = { btn: btn, u: u }; // garder u : sinon Chrome peut l'oublier et ne jamais dire que c'est fini
+    var failed = function () {
+      if (preview !== p) return;
+      stopPreview();
+      $(msg || "voice-msg").textContent = t("voiceFailed");
+    };
+    u.onstart = function () { if (preview === p) { clearTimeout(p.timer); p.timer = setTimeout(stopPreview, 30000); } };
+    u.onend = function () { if (preview === p) endPreview(); };
+    u.onerror = failed;
+    // Rien ne vient (voix en ligne sans internet, par exemple). L'app Android ne dit pas quand le son commence :
+    // le délai doit laisser le temps de lire trois mots lentement.
+    p.timer = setTimeout(failed, 15000);
+    setPlaying(btn, true);
     synth.speak(u);
+  }
+  function endPreview() {
+    var p = preview;
+    preview = null;
+    $("voice-msg").textContent = "";
+    if (!p) return;
+    clearTimeout(p.timer);
+    setPlaying(p.btn, false);
+  }
+  function setPlaying(btn, on) {
+    if (!btn) return;
+    btn.textContent = on ? "⏹️" : "▶️";
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-label", t(on ? "voiceStop" : "voicePlay", btn.getAttribute("data-label")));
+  }
+  function stopPreview() {
+    clearTimeout(pickTimer);
+    var playing = !!preview;
+    endPreview();
+    if (playing && synth) synth.cancel();
+  }
+  function previewChosen(list, msg) {
+    var r = document.querySelector("#opt-voice input:checked");
+    previewVoice(savedVoice(), r && r.closest(".voice-row").querySelector(".voice-play"), list, msg);
+  }
+  function showRate() {
+    $("rate-value").textContent = Number($("opt-rate").value).toLocaleString(settings.lang) + "\u00a0×";
   }
 
   // ---------- Utilitaires ----------
@@ -344,6 +471,7 @@
     $("screen-" + screen).classList.add("active");
     $("score-pill").hidden = screen !== "game";
     Confetti.stop();
+    stopPreview();
     window.scrollTo(0, 0);
   }
 
@@ -1519,6 +1647,9 @@
   }
 
   function recStart(ar) {
+    stopPreview();
+    if (synth) synth.cancel(); // sinon le micro enregistre aussi la voix de synthèse
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     if (recState) { recStop(); return; }
     $("rec-msg").textContent = "";
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
@@ -1585,6 +1716,7 @@
       }
       box.appendChild(row);
     });
+    $("voice-rec-note").hidden = !done;
     $("rec-count").textContent = t("recCount", done, words.length);
   }
 
@@ -1732,7 +1864,9 @@
     $("opt-confetti").checked = settings.confetti !== false;
     refreshVoices();
     renderRecList();
+    showRate();
     show("edit");
+    showChosenVoice();
     renderFontChoices();
   }
 
@@ -1758,7 +1892,6 @@
     settings.showHarakat = $("opt-show-harakat").checked;
     settings.count = parseInt($("opt-count").value, 10) || 0;
     settings.rate = parseFloat($("opt-rate").value) || 0.8;
-    settings.voiceURI = $("opt-voice").value;
     settings.inputMode = $("opt-input").value;
     var font = document.querySelector("#opt-font input:checked");
     if (font) settings.arFont = font.value;
@@ -1884,12 +2017,17 @@
   $("words-text").addEventListener("input", renderFlags);
   $("btn-test-voice").onclick = function () {
     saveSettings();
-    var list = textToWords($("words-text").value);
-    speak(list.length ? list[0].ar : "مَرْحَبًا");
+    // Sans voix arabe connue, on essaie quand même : certains navigateurs parlent sans donner leur liste
+    $("edit-msg").textContent = arVoices.length ? "" : t(voicesLoaded ? "noVoice" : "voiceSearch");
+    previewChosen(textToWords($("words-text").value), "edit-msg");
   };
-  ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-voice", "opt-size", "opt-vowels", "opt-confetti"].forEach(function (id) {
+  ["opt-input", "opt-harakat", "opt-hamza", "opt-show-harakat", "opt-count", "opt-rate", "opt-size", "opt-vowels", "opt-confetti"].forEach(function (id) {
     $(id).addEventListener("change", saveSettings);
   });
+
+  $("opt-voice").addEventListener("keydown", function () { voiceKeyAt = Date.now(); });
+  $("opt-rate").addEventListener("input", showRate);
+  $("opt-rate").addEventListener("change", function () { previewChosen(); }); // après saveSettings : on entend la nouvelle vitesse
 
   // la place change (tablette tournée), ou une police arrive après l'affichage : on recalcule ce qui en dépend
   function refit() { fitChoices(); fitSamples(); }

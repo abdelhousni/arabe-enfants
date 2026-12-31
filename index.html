@@ -246,10 +246,15 @@
         </label>
         <label><span data-i18n="opt_rate">Vitesse de la voix</span>
           <input type="range" id="opt-rate" min="0.5" max="1.1" step="0.1" value="0.8">
+          <output id="rate-value" for="opt-rate"></output>
         </label>
-        <label><span data-i18n="opt_voice">Voix</span>
-          <select id="opt-voice"></select>
-        </label>
+        <div>
+          <span id="opt-voice-title" data-i18n="opt_voice">Voix</span>
+          <small class="voice-help" id="voice-help" data-i18n="voiceHelp"></small>
+          <small class="voice-help" id="voice-rec-note" data-i18n="voiceRecNote" hidden></small>
+          <div class="voice-list" id="opt-voice" role="radiogroup" aria-labelledby="opt-voice-title"></div>
+          <p class="voice-msg" id="voice-msg" role="status"></p>
+        </div>
       </div>
       <div class="actions">
         <button class="btn ghost" id="btn-back" data-i18n="back">⬅️ Retour</button>
@@ -265,6 +270,7 @@
   <script src="progress.js"></script>
   <script src="confetti.js"></script>
   <script src="fonts.js"></script>
+  <script src="voices.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
