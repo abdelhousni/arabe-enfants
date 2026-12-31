@@ -9,6 +9,7 @@
 // - Les quiz à choix (plus faciles) ne font pas monter au-delà du niveau 1, mais un échec fait redescendre.
 //   Un quiz réussi (même au 2e essai) ne change jamais la date de révision d'un mot déjà vu : sinon l'écriture faite juste
 //   après ne compterait plus. L'ordre des quiz a son propre suivi (quizAt, quizKo).
+// - « Remets les points » compte comme un quiz, mais une erreur ne fait pas redescendre le mot.
 // Les données restent dans le navigateur de l'appareil (localStorage).
 window.Progress = (function () {
   "use strict";
@@ -38,8 +39,9 @@ window.Progress = (function () {
 
   // outcome : "perfect" (du premier coup), "help" (réussi avec aide), "fail" (raté)
   // writing : true pour la dictée et « J'écris 3 fois » (seuls modes qui rendent un mot acquis)
+  // gentle : « Remets les points », où l'on répond lettre par lettre : une erreur ne fait pas redescendre un mot déjà vu
   // again : le mot raté revient en fin de partie (juste après la réponse, cela ne prouve rien)
-  function record(ar, outcome, writing, again) {
+  function record(ar, outcome, writing, again, gentle) {
     var k = key(ar);
     var p = data[k] || { box: 0, seen: 0, ok: 0, ko: 0, due: today(), promo: -1 };
     var d = today();
@@ -47,7 +49,9 @@ window.Progress = (function () {
     p.seen++;
     p.last = Date.now();
     if (!writing && !again) { p.quizAt = p.last; p.quizKo = outcome !== "perfect"; }
-    if (outcome === "fail") {
+    if (gentle && before > 0) {
+      if (outcome === "fail") p.ko++; else p.ok++;
+    } else if (outcome === "fail") {
       p.ko++;
       p.box = 1;
       p.due = d;

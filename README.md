@@ -12,6 +12,7 @@ Petite application web pour aider les enfants à apprendre une liste de mots ara
 | 🎧👆 **Écoute et choisis** | Il entend le mot et choisit parmi 4 mots arabes. |
 | 🖼️👆 **Quel est le mot ?** | Il voit l'image et la traduction, et choisit le mot arabe. |
 | 📖👆 **Que veut dire… ?** | Il lit le mot arabe et choisit sa traduction. |
+| 🎧🔵👆 **Remets les points** | Il entend le mot, écrit sans ses points (ٮدرٮٮ), et remet les points lettre par lettre (تدريب). |
 
 ### Écrire à la main ✍️ ou au clavier ⌨️
 
@@ -27,6 +28,13 @@ en pointillés pour repasser dessus. Le bouton **⌨️ Clavier** passe au clavi
 Dans les trois quiz à choix, les mauvaises réponses sont les mots de la liste qui **ressemblent le plus** au bon mot
 (même forme, mêmes voyelles, lettres voisines comme ت / ث) : l'enfant doit vraiment lire, pas deviner.
 Les mots arabes y sont écrits en grand, pour bien voir les points et les voyelles.
+
+Dans **Remets les points**, l'app demande une lettre à la fois, de droite à gauche : sans point, 1, 2 ou 3 points au-dessus,
+1 ou 2 points en dessous. Seules les réponses de la même famille de lettres sont proposées. Les lettres sans point qui ont une
+jumelle à points (ح, د, ر, س…) sont demandées aussi. Quand l'enfant se trompe trop, l'app montre la bonne case, il la touche
+et continue le mot. Un mot avec deux erreurs ou plus revient à la fin de la partie. Le jeu prend les mots qui ont au moins une
+lettre à points, et demande 6 lettres au plus par question. Avec les polices Classique et Ronde, ce jeu utilise les polices
+Livre et Simple, où l'on voit mieux chaque lettre sans ses points.
 
 Chaque bonne réponse lance une petite animation tirée au hasard (étoiles, fruits, animaux… qui tombent, s'envolent ou
 éclatent). Elle s'arrête dès la question suivante, et ne se lance pas si l'appareil demande de réduire les animations.
@@ -44,6 +52,7 @@ Chaque mot est une petite plante qui grandit : 🌱 → 🌿 → 🪴 → 🌳 (
 - Réussi **avec de l'aide** (2e essai, « Voir le mot »), il descend d'un niveau.
 - Les quiz à choix sont plus faciles : ils ne rendent pas un mot acquis, mais un échec le fait redescendre.
   Un quiz réussi ne change pas la date de révision : on peut faire un quiz avant la dictée.
+  Dans « Remets les points », où l'on répond lettre par lettre, une erreur ne fait pas redescendre le mot.
 
 Chaque partie d'écriture commence par les mots à revoir, puis les nouveaux. Un quiz mélange des mots ratés au
 dernier quiz (la moitié au plus) et ceux qui n'ont pas été vus depuis le plus longtemps : toute la liste passe, même en
@@ -87,6 +96,9 @@ Bouton **⚙️ Réglages** sur l'accueil (ou en bas de « Mes mots »). Ils son
   Ronde (Baloo Bhaijaan 2). Elle sert partout, aussi pour le modèle de l'ardoise et la fiche à imprimer. Les polices
   sont dans [`fonts/`](fonts), sous licence libre SIL OFL 1.1, et marchent sans internet.
 - **Taille de l'arabe dans les quiz** : petite, normale ou grande.
+- **Voyelles en couleur** : les voyelles (harakat) dans une autre couleur que les lettres et leurs points, partout où un mot
+  est affiché (pas sur les pointillés de l'ardoise, au clavier, ni sur la fiche à imprimer). Désactivé au départ, et pas
+  possible avec la police Classique. Le mot الله reste d'une seule couleur.
 - **Animation** quand la réponse est juste : oui ou non.
 - **Exiger les voyelles (harakat)** pour la dictée (activé par défaut) ; « J'écris 3 fois » les exige toujours.
 - Accepter ا pour أ / إ / آ et ه pour ة (pour les plus jeunes).
